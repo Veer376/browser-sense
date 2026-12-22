@@ -98,8 +98,12 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(listen._duration("250ms"), 0.25)
         self.assertEqual(listen._duration("30m"), 1800.0)
         self.assertEqual(listen._debounce("0"), 0.0)
-        self.assertIsNone(listen.timeout("0"))
-        self.assertIsNone(listen.timeout("never"))
+        for forever in ("0", "0.0", "0ms", "0s", "0m", "0h", "none", "never"):
+            self.assertIsNone(listen.timeout(forever), forever)
+        self.assertEqual(listen.timeout("5s"), 5.0)
+        for bad in ("-1", "-5s", "forever", "nan", "inf"):
+            with self.assertRaises(Exception, msg=bad):
+                listen.timeout(bad)
         with self.assertRaises(Exception):
             listen._duration("0")
 
