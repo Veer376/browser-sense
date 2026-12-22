@@ -674,11 +674,12 @@ def pair(raw_args: list[str], token_file: Path) -> int:
     except (SetupProblem, OSError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
-    if options.dia:
-        print(f"Saved in {token_file}, readable only by you.")
-    elif code == 0:
-        print(f"Saved in {token_file}, readable only by you. From now on `pw open` uses your own Chrome.")
-        print("If this session has a separate browser open, run `pw close` first.")
+    if code == 0:
+        if options.dia:
+            print(f"Saved in {token_file}, readable only by you.")
+        else:
+            print(f"Saved in {token_file}, readable only by you. From now on `pw open` uses your own Chrome.")
+            print("If this session has a separate browser open, run `pw close` first.")
     return code
 
 

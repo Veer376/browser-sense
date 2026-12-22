@@ -579,6 +579,19 @@ class InstallExtensionTests(EmptyHome):
             self.assertEqual(pw.main(["pair", "--install"]), 124)
         self.assertEqual(err.getvalue(), "", "a wait that runs out is not a failure to diagnose")
 
+    def test_dia_install_timeout_does_not_claim_saved(self):
+        code, out, _ = self.pair(["7", "7"], [False], "--dia", "--timeout", "1s")
+        self.assertEqual(code, 124)
+        self.assertNotIn("Saved in", out)
+        self.assertFalse((pw.chrome_token_file().with_name("dia.env")).exists())
+
+    def test_dia_install_success_prints_saved(self):
+        code, out, _ = self.pair(["7"], [True], "--dia")
+        self.assertEqual(code, 0)
+        dia_file = pw.chrome_token_file().with_name("dia.env")
+        self.assertIn(f"Saved in {dia_file}", out)
+        self.assertEqual(pw._read_token(dia_file), TOKEN)
+
 
 class VideoTests(EmptyHome):
     def stop(self, stdout: str):
