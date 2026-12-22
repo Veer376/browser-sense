@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>browser-sense: give your agent ears</title>
-<meta name="description" content="Stop telling your coding agent “done”. It hears what happens in the browser and carries on. A skill for Claude Code, Codex and Antigravity.">
+<title>browser-sense: browser skill for Claude Code, Codex and Antigravity</title>
+<meta name="description" content="A free browser skill for Claude Code, Codex and Antigravity. It uses a real Chrome, notices when you sign in or a build finishes, and carries on. No typing “done”.">
 <link rel="canonical" href="https://veer376.github.io/browser-sense/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://veer376.github.io/browser-sense/">
-<meta property="og:title" content="Give your agent ears">
+<meta property="og:title" content="Give your agent ears: a browser skill for Claude Code, Codex and Antigravity">
 <meta property="og:description" content="Stop telling your coding agent “done”. It hears what happens in the browser and carries on. A skill for Claude Code, Codex and Antigravity.">
 <meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
 <meta property="og:image:width" content="1200">
@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "browser-sense", "description": "A free browser skill for Claude Code, Codex and Antigravity. It uses a real Chrome, notices when you sign in or a build finishes, and carries on. No typing “done”.", "url": "https://veer376.github.io/browser-sense/", "sameAs": "https://github.com/Veer376/browser-sense", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Windows, Linux", "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <style>
   html { scroll-behavior: smooth; scroll-padding-top: 24px; }
   .hero {
@@ -239,6 +240,7 @@ Keep it short: show me only its step cards, one at a time.</pre>
         <div><dt>Does it use my logins?</dt><dd>Yes, once you have connected your Chrome. It works there in tabs of its own. If you would rather not, say “skip” during setup, and it uses a separate browser that knows nothing about you.</dd></div>
         <div><dt>What does it put on my computer?</dt><dd>About 45 MB in your own folders: Microsoft's Playwright CLI, a video encoder and a picture library. No admin rights, and nothing keeps running once your agent has closed the browser. <a href="https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/setup.md#remove-it">How to remove it</a></dd></div>
         <div><dt>What does it send?</dt><dd>browser-sense itself sends nothing. What your agent looks at goes to the company behind it, such as Anthropic or OpenAI, like everything else it reads. The skills installer counts installs without knowing who you are, and you can switch that off.</dd></div>
+        <div><dt>How do I make Claude Code wait for a page?</dt><dd>Two guides, each with an example you can run: <a href="guides/manual-login-and-resume/">while you sign in to a website</a>, and <a href="guides/claude-code-watch-webpage/">until something on a page changes</a>.</dd></div>
         <div><dt>Is this not just Playwright?</dt><dd>It is built on Playwright CLI, and nearly all of its commands still work. browser-sense adds the setup, the listening, the pictures of movement, the chat where you can step in, and a separate session for each conversation.</dd></div>
       </dl>
     </div>

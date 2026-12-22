@@ -1,6 +1,6 @@
 ---
 name: browser-sense
-description: Gives you a real Chrome browser to act in, watch and listen to. Use it to open, test, fill in or read web pages; to take screenshots, record video, or see motion over time as a contact sheet; and to wait for a page to change (a new message, a finished build, a price) without polling. Before first use, follow references/setup.md once.
+description: Gives you a real Chrome browser to act in, watch and listen to. Use it to open, test, fill in or read web pages; to take screenshots, record video, or see motion over time as a contact sheet; and to wait for a page to change (a sign-in, a message, a finished build, a price) without polling. Before first use, follow references/setup.md once.
 ---
 
 # browser-sense

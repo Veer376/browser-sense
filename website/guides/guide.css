@@ -1,0 +1,13 @@
+article, .next, footer p { max-width: 720px; margin-inline: auto; }
+main { padding-block: clamp(24px, 5vw, 64px) 72px; }
+article { display: grid; gap: 20px; }
+article h1 { font-size: clamp(34px, 5vw, 56px); margin-bottom: 8px; }
+article h2 { font-size: clamp(25px, 3vw, 32px); margin-top: 32px; line-height: 1.15; }
+article h3 { margin: 12px 0 0; font-size: 20px; line-height: 1.3; }
+article h1 + p { font-size: 20px; }
+pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; background: var(--field); font-size: 15px; line-height: 1.55; }
+pre code { font-size: 1em; }
+p code { padding: 0.12em 0.36em; border-radius: 6px; background: var(--field); overflow-wrap: anywhere; }
+blockquote { margin: 0; padding: 16px 20px; border-radius: 22px 22px 6px 22px; background: var(--day); color: #111214; }
+.next { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-weight: 500; }
+footer { padding-block: 0 48px; color: var(--soft); font-size: 15px; }
