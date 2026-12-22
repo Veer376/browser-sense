@@ -113,6 +113,18 @@ class SystemTests(unittest.TestCase):
     @mock.patch.multiple(system, MAC=False, WINDOWS=False)
     @mock.patch.object(shutil, "which", return_value="/fake/reader")
     @mock.patch.object(subprocess, "run")
+    def test_a_clipboard_without_text_is_empty_and_not_broken(self, run, which):
+        for said in ("Nothing is copied", 'Clipboard content is not available as inferred output type "text"',
+                     "xclip: Error: There is no owner for the CLIPBOARD selection", "Error: target STRING not available"):
+            with self.subTest(said=said):
+                run.reset_mock()
+                run.return_value = subprocess.CompletedProcess([], 1, "", said)
+                self.assertEqual(system.clipboard(), "")
+                run.assert_called_once()
+
+    @mock.patch.multiple(system, MAC=False, WINDOWS=False)
+    @mock.patch.object(shutil, "which", return_value="/fake/reader")
+    @mock.patch.object(subprocess, "run")
     def test_failed_readers_do_not_expose_clipboard_data(self, run, which):
         run.side_effect = [OSError("private"), subprocess.CompletedProcess([], 1, "private"),
                            subprocess.CompletedProcess([], 1, "", "private")]

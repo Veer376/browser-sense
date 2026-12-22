@@ -221,6 +221,10 @@ function run([seen, seconds]) {
 """
 
 
+# wl-paste and xclip also fail when nothing, or only a picture, was copied. They still work then.
+NO_TEXT = re.compile(r"nothing is copied|no owner for|cannot convert|not available", re.I)
+
+
 def clipboard() -> str:
     if MAC:
         readers = [["/usr/bin/pbpaste"]]
@@ -239,6 +243,8 @@ def clipboard() -> str:
             continue
         if result.returncode == 0:
             return result.stdout
+        if NO_TEXT.search(result.stderr or ""):
+            return ""
     if attempted:
         raise OSError("all available clipboard readers failed")
     raise OSError("nothing on this computer can read the clipboard. Install `xclip` (or `wl-clipboard`)")

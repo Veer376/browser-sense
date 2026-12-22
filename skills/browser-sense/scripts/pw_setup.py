@@ -568,7 +568,7 @@ def save_token(copied: str, token_file: Path) -> None:
 def _token_is_copied(token_file: Path) -> bool:
     try:
         save_token(system.clipboard(), token_file)
-    except SetupProblem:
+    except (SetupProblem, OSError):  # on Windows another program can hold the clipboard for a moment
         return False
     return True
 

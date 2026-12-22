@@ -353,6 +353,10 @@ class PairingTests(EmptyHome):
         self.assertFalse(token_file.exists())
         self.assertIn("Nothing to forget", self.run_pw("unpair")[1])
 
+    def test_a_clipboard_that_is_busy_for_a_moment_does_not_end_the_waiting(self):
+        with mock.patch.object(setup.system, "clipboard", side_effect=OSError("busy")):
+            self.assertFalse(setup._token_is_copied(self.home / "chrome.env"))
+
     def test_anything_else_on_the_clipboard_is_refused_without_repeating_it(self):
         result = self.pair("my private shopping list")
         self.assertNotEqual(result.returncode, 0)
