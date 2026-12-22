@@ -146,7 +146,7 @@ Leave out the names they did not ask for. For an agent that is not in this line,
 | `Google Chrome is missing` | **Ask** the person to install it from google.com/chrome. |
 | On a Mac, `python3` opens a window about developer tools | The person clicks Install there and waits for it to finish. |
 | On Windows, `python` is not found or opens the Microsoft Store | **Ask**, then run `winget install Python.Python.3.13` and use a new terminal. |
-| On Linux, the clipboard cannot be read | **Ask**, then install `xclip`, or `wl-clipboard` on Wayland. |
+| On Linux, the clipboard cannot be read | `pw` tries installed readers in order (`wl-paste`, `xclip`, `xsel`) until one succeeds, even if the clipboard is empty. If all fail, check the desktop session. If none is installed, **ask**, then install `xclip`, or `wl-clipboard` on Wayland. |
 | A warning at Contact sheets or Video | Everything else works. Run setup again later to add it. |
 | `Chrome did not connect within 60s` | The extension is not in the Chrome profile they used last. They click into a window of the profile that has it, and you run `pw open` again. |
 | ✗ at Browser | Run `pw diagnose --failures`, fix what it names, and run setup again. |

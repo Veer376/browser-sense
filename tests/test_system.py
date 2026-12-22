@@ -98,6 +98,29 @@ class SystemTests(unittest.TestCase):
             self.assertEqual(system.chrome({"LOCALAPPDATA": str(self.root)}), str(program))
             self.assertIsNone(system.chrome({"LOCALAPPDATA": str(self.root / "empty")}))
 
+    @mock.patch.multiple(system, MAC=False, WINDOWS=False)
+    @mock.patch.object(shutil, "which", return_value="/fake/reader")
+    @mock.patch.object(subprocess, "run")
+    def test_linux_clipboard_stops_at_first_success_even_if_empty(self, run, which):
+        for output in ("example", ""):
+            with self.subTest(output=output):
+                run.reset_mock()
+                run.side_effect = [subprocess.CompletedProcess([], 1, "partial"),
+                                   subprocess.CompletedProcess([], 0, output)]
+                self.assertEqual(system.clipboard(), output)
+                self.assertEqual([call.args[0][0] for call in run.call_args_list], ["wl-paste", "xclip"])
+
+    @mock.patch.multiple(system, MAC=False, WINDOWS=False)
+    @mock.patch.object(shutil, "which", return_value="/fake/reader")
+    @mock.patch.object(subprocess, "run")
+    def test_failed_readers_do_not_expose_clipboard_data(self, run, which):
+        run.side_effect = [OSError("private"), subprocess.CompletedProcess([], 1, "private"),
+                           subprocess.CompletedProcess([], 1, "", "private")]
+        with self.assertRaisesRegex(OSError, "failed") as caught:
+            system.clipboard()
+        self.assertNotIn("private", str(caught.exception))
+        self.assertEqual([call.args[0][0] for call in run.call_args_list], ["wl-paste", "xclip", "xsel"])
+
     def test_a_copy_is_noticed_without_looking_at_it(self):
         if system.MAC:
             # On a clipboard of its own, so the one of whoever runs the tests is neither read nor changed.

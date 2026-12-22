@@ -228,9 +228,19 @@ def clipboard() -> str:
         readers = [[*POWERSHELL, "Get-Clipboard -Raw"]]
     else:
         readers = [["wl-paste", "--no-newline"], ["xclip", "-selection", "clipboard", "-o"], ["xsel", "-b", "-o"]]
+    attempted = False
     for reader in readers:
-        if shutil.which(reader[0]):
-            return subprocess.run(reader, **TEXT, capture_output=True, check=False).stdout
+        if not shutil.which(reader[0]):
+            continue
+        attempted = True
+        try:
+            result = subprocess.run(reader, **TEXT, capture_output=True, check=False)
+        except OSError:
+            continue
+        if result.returncode == 0:
+            return result.stdout
+    if attempted:
+        raise OSError("all available clipboard readers failed")
     raise OSError("nothing on this computer can read the clipboard. Install `xclip` (or `wl-clipboard`)")
 
 
