@@ -1,0 +1,27 @@
+{
+  "name": "browser-sense",
+  "owner": {
+    "name": "Aryaveer",
+    "url": "https://github.com/Veer376"
+  },
+  "metadata": {
+    "description": "Browser skill for Claude Code: a real Chrome that tells Claude when a page changes. You sign in, a build finishes or somebody replies, and Claude carries on."
+  },
+  "plugins": [
+    {
+      "name": "browser-sense",
+      "source": "./",
+      "description": "Browser skill for Claude Code: a real Chrome that tells Claude when a page changes. You sign in, a build finishes or somebody replies, and Claude carries on.",
+      "category": "development",
+      "keywords": [
+        "browser",
+        "chrome",
+        "browser-automation",
+        "playwright",
+        "login",
+        "wait",
+        "notifications"
+      ]
+    }
+  ]
+}

@@ -113,6 +113,9 @@ def _validate_session(value: str) -> str:
         raise PwError(
             "Session names may contain only letters, digits, '.', '_' and '-'."
         )
+    # `..` is the folder above ours, and global.lock is every session's. Some file systems ignore capitals.
+    if not value.strip(".") or value.lower() == "global":
+        raise PwError(f"{value!r} cannot be a session name. Choose another one.")
     return value
 
 
@@ -742,6 +745,7 @@ def _option_name(arg: str) -> str:
 SCREEN_OPTIONS = {"--mobile", "--device"}
 OPEN_FLAGS = {"--headed", "--persistent", "--mobile"}
 OPEN_VALUES = {"--browser", "--config", "--device", "--profile"}
+OUTPUT_OPTIONS = {"--json", "--raw"}  # of every command, and Playwright CLI takes them in any place
 
 
 def _split_open(tail: list[str]) -> tuple[list[str], dict[str, str | None]] | None:
@@ -847,8 +851,9 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
     index = command_index(args)
     if index is None or args[index] != "open" or "--help" in args or "-h" in args:
         return None
-    prefix = args[:index]
-    split = _split_open(args[index + 1 :])
+    tail = args[index + 1 :]
+    prefix = args[:index] + [arg for arg in tail if arg in OUTPUT_OPTIONS]
+    split = _split_open([arg for arg in tail if arg not in OUTPUT_OPTIONS])
     if split is None:
         _browser_file(session).unlink(missing_ok=True)
         return None
@@ -918,13 +923,25 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
     return result.returncode
 
 
+def _own_temporary_folder() -> Path:
+    """Everybody on a Linux computer shares /tmp, and a screenshot can show a private page."""
+    shared = Path(tempfile.gettempdir())
+    if system.WINDOWS:  # there it is this person's already
+        return shared / "pw"
+    folder = shared / f"pw-{os.getuid()}"
+    with contextlib.suppress(FileExistsError):
+        folder.mkdir(mode=0o700)
+    found = folder.lstat()
+    if not stat.S_ISDIR(found.st_mode) or found.st_uid != os.getuid():
+        raise PwError(f"Somebody else made {folder}, so what is saved there would not be private. "
+                      "Set PW_OUTPUT_DIR to a folder of your own.")
+    folder.chmod(0o700)
+    return folder
+
+
 def _output_root(session: str, env: dict[str, str]) -> Path:
     configured = env.get("PW_OUTPUT_DIR")
-    root = (
-        Path(configured).expanduser()
-        if configured
-        else Path(tempfile.gettempdir()) / "pw" / session
-    )
+    root = Path(configured).expanduser() if configured else _own_temporary_folder() / session
     root.mkdir(parents=True, exist_ok=True)
     return root.resolve()
 
@@ -976,6 +993,25 @@ def prepared_screenshot(
         raise PwError(f"Refusing to overwrite existing screenshot: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     return result, path
+
+
+def refuse_existing_video(args: list[str]) -> None:
+    """Upstream replaces the file. Every further tab gets a file too: `demo-1.webm`, `demo-2.webm`."""
+    index = command_index(args)
+    if index is None or args[index] != "video-start":
+        return
+    rest = args[index + 1 :]
+    names = [arg for before, arg in zip(["", *rest], rest) if not arg.startswith("-") and before != "--size"]
+    if not names:
+        return
+    path = Path(names[0]).resolve()
+    if path.exists():
+        raise PwError(f"Refusing to overwrite existing video: {path}. Choose another name.")
+    numbered = re.compile(re.escape(path.stem) + r"-\d+" + re.escape(path.suffix), re.I)
+    others = sorted(file.name for file in path.parent.iterdir() if numbered.fullmatch(file.name)) if path.parent.is_dir() else []
+    if others:
+        raise PwError(f"Refusing to record as {path.name}: other tabs would be saved as {path.stem}-1{path.suffix} "
+                      f"and so on, and {path.parent / others[0]} exists already. Choose another name.")
 
 
 def stop_video(args: list[str], session: str, env: dict[str, str]) -> int | None:
@@ -1719,6 +1755,7 @@ def _main(argv: list[str] | None = None) -> int:
                 return replace(_custom_args(args, custom_index), session, env)
         with _turn(session, command, env):
             if not bypass:
+                refuse_existing_video(args)
                 if command == "goto":
                     _keep_listening(session, env)
                 opened = managed_open(args, session, env)

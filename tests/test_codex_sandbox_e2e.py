@@ -2,7 +2,8 @@
 
 Run with `python3 scripts/e2e.py codex_sandbox`. Needs the `codex` command, but no account: `codex sandbox`
 runs one command the way Codex would. It is skipped where Codex is not installed. On Windows,
-CODEX_WINDOWS_SANDBOX=elevated tries the stronger one, which adds accounts to the computer: only for CI.
+CODEX_WINDOWS_SANDBOX=elevated tries the stronger one, which adds accounts to the computer: only for CI,
+and with `--jobs 1`, because each test gives those accounts a new password.
 """
 
 from __future__ import annotations
@@ -44,7 +45,9 @@ class CodexSandboxE2E(unittest.TestCase):
             options += ["-c", f"windows.sandbox={'elevated' if STRONGER else 'unelevated'}"]
         result = subprocess.run([CODEX, "sandbox", *options, "--", sys.executable, str(support.ADAPTER), *args],
                                 env=self.env, cwd=self.root, encoding="utf-8", errors="replace", capture_output=True, timeout=240)
-        return result.returncode, result.stdout + result.stderr
+        said = result.stdout + result.stderr
+        self.assertNotIn("sandbox failed", said, "Codex could not start its sandbox, so this says nothing about pw")
+        return result.returncode, said
 
     def check_that_the_agent_is_sent_out(self) -> str:
         code, said = self.pw("setup")
