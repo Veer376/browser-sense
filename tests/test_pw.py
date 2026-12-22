@@ -46,6 +46,41 @@ class SessionTests(unittest.TestCase):
             pw.extract_session(["-s=one", "--session=two", "snapshot"], {})
 
 
+class HelpWithoutSessionTests(unittest.TestCase):
+    def test_custom_help_needs_no_session_or_browser(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = new_computer(Path(directory))
+            for args in (["listen", "--help"], ["listen", "next", "--help"],
+                         ["notes", "--help"], ["say", "--help"], ["say", "-h"],
+                         ["--json", "listen", "next", "-h"]):
+                with self.subTest(args=args):
+                    result = subprocess.run([sys.executable, str(SCRIPT), *args], env=env,
+                                            text=True, capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("usage:", result.stdout)
+                    self.assertNotIn("Traceback", result.stderr)
+
+    def test_say_treats_help_after_separator_as_message_text(self):
+        with mock.patch.dict(os.environ, {"PLAYWRIGHT_CLI_SESSION": "test"}, clear=True), \
+                mock.patch.object(pw, "prepared_environment", return_value={}), \
+                mock.patch.object(pw, "_refuse_sandbox"), \
+                mock.patch.object(pw, "command_lock", return_value=contextlib.nullcontext()), \
+                mock.patch.object(pw, "_mail", return_value=object()), \
+                mock.patch.object(pw.notes, "say", return_value=0) as say:
+            self.assertEqual(pw._main(["say", "--", "--help"]), 0)
+            self.assertEqual(say.call_args.args[0], ["--", "--help"])
+
+    def test_actual_custom_commands_still_require_a_session(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = new_computer(Path(directory))
+            for args in (["listen", "list"], ["notes"], ["say", "hello"]):
+                with self.subTest(args=args):
+                    result = subprocess.run([sys.executable, str(SCRIPT), *args], env=env,
+                                            text=True, capture_output=True, timeout=10)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("No browser session identity", result.stderr)
+
+
 class PrivateState(unittest.TestCase):
     """The adapter's own state goes to a temporary folder, never to the home of whoever runs the tests."""
 

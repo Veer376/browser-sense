@@ -17,6 +17,8 @@
 | `pw pair --install`, `pw unpair` | Connects or forgets the person's own Chrome. See [logins.md](logins.md). |
 | `pw diagnose [--failures] [--limit 10] [--json]` | Your recent commands: how long each took and why it failed. |
 
+`pw listen --help`, `pw listen next --help`, `pw notes --help` and `pw say --help` work without a browser session.
+
 ## Used most from Playwright CLI
 
 ```bash

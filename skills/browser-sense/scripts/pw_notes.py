@@ -144,10 +144,20 @@ def acts(command: str, interactions: frozenset[str]) -> bool:
     return command in interactions or command in ALSO_ACTS
 
 
-def notes(args: list[str], mail: Mail) -> int:
-    argparse.ArgumentParser(
+def notes_parser() -> argparse.ArgumentParser:
+    return argparse.ArgumentParser(
         prog="pw notes", description="Read what the person wrote to you in the page. Reading marks it as read."
-    ).parse_args([arg for arg in args if arg != "--json"])
+    )
+
+
+def say_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="pw say", description="Answer the person in the page, in a sentence or two.")
+    parser.add_argument("text", nargs="+")
+    return parser
+
+
+def notes(args: list[str], mail: Mail) -> int:
+    notes_parser().parse_args([arg for arg in args if arg != "--json"])
     if not mail.deliver():
         earlier = mail.earlier()
         print(json.dumps({"status": "none", "notes": [], **({"earlier": earlier} if earlier else {})}, ensure_ascii=False))
@@ -155,9 +165,7 @@ def notes(args: list[str], mail: Mail) -> int:
 
 
 def say(args: list[str], mail: Mail) -> int:
-    parser = argparse.ArgumentParser(prog="pw say", description="Answer the person in the page, in a sentence or two.")
-    parser.add_argument("text", nargs="+")
-    options = parser.parse_args([arg for arg in args if arg != "--json"])
+    options = say_parser().parse_args([arg for arg in args if arg != "--json"])
     text = " ".join(options.text).strip()
     if not text or len(text) > SAY_LIMIT:
         print(f"Error: say something short, at most {SAY_LIMIT} characters. Longer answers belong in the chat.",

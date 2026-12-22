@@ -1655,6 +1655,18 @@ def _main(argv: list[str] | None = None) -> int:
             else:
                 _replace_parser().parse_args(custom)
             return 0
+        options_before_separator = args[:args.index("--")] if "--" in args else args
+        if command in {"listen", "notes", "say"} and not bypass and any(
+            arg in {"--help", "-h"} for arg in options_before_separator
+        ):
+            custom_index = command_index(args)
+            assert custom_index is not None
+            custom = [arg for arg in _custom_args(args, custom_index) if arg != "--json"]
+            parser = listen.parser() if command == "listen" else (
+                notes.notes_parser() if command == "notes" else notes.say_parser()
+            )
+            parser.parse_args(custom)
+            return 0
         tab_subcommand = None
         if command == "tab":
             tab_index = command_index(args)
