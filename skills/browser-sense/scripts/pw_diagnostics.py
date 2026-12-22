@@ -12,7 +12,7 @@ import uuid
 import pw_system as system
 
 ACTIVE = contextvars.ContextVar('pw_diagnostics', default=None)
-COMMANDS = set('open attach close detach goto type click dblclick fill drag drop hover select upload check uncheck snapshot find eval run-code press keydown keyup mousemove mousedown mouseup mousewheel screenshot pdf tab tab-list tab-new tab-close tab-select reload back forward console requests tracing-start tracing-stop replace observe listen doctor setup pair unpair video video-start video-stop video-chapter list install install-browser close-all kill-all tray help diagnose'.split())
+COMMANDS = set('open attach close detach goto type click dblclick fill drag drop hover select upload check uncheck snapshot find eval run-code press keydown keyup mousemove mousedown mouseup mousewheel screenshot pdf tab tab-list tab-new tab-close tab-select reload back forward console requests tracing-start tracing-stop replace observe listen doctor setup pair unpair video video-start video-stop video-chapter list install install-browser close-all kill-all tray help diagnose wait state notes note-add note-list guide stats clear-notes'.split())
 REASONS = [
     ('browser_closed', r'Target page, context or browser has been closed|browser context was closed'),
     ('session_not_open', r"browser .* is not open"),
