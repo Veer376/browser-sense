@@ -26,6 +26,12 @@ class DiagnosticsTests(unittest.TestCase):
         self.addCleanup(self.stack.close)
         self.stack.enter_context(mock.patch.object(pw, '_lock_root', return_value=self.root))
 
+    def test_all_pw_commands_are_recognized(self):
+        for command in ('wait', 'state', 'notes', 'note-add', 'note-list', 'guide', 'stats', 'clear-notes'):
+            with self.subTest(command=command):
+                self.assertEqual(diag.command_name([command]), command)
+        self.assertEqual(diag.command_name(['not-a-command']), 'unknown')
+
     def test_browser_failure_is_recorded_without_arguments_or_output_contents(self):
         env = {'LOCAL_SYSTEM_CONVERSATION_ID': 'caller-a', 'SECRET_TOKEN': 'never-record-this'}
         def upstream(command, **kwargs):
