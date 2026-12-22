@@ -125,8 +125,14 @@ class MailTests(unittest.TestCase):
     def test_answers_are_short_and_need_a_window(self):
         self.assertEqual(self.printed(lambda: notes.say(["Hello"], self.mail))[0], 1)
         self.show()
-        self.assertEqual(self.printed(lambda: notes.say(["x" * 401], self.mail))[0], 2)
-        self.assertEqual(self.printed(lambda: notes.say(["  "], self.mail))[0], 2)
+        too_long = self.printed(lambda: notes.say(["x" * 401], self.mail))
+        self.assertEqual(too_long[0], 2)
+        self.assertIn("at most 400 characters", too_long[2])
+        for blank in ([""], ["  "]):
+            empty = self.printed(lambda: notes.say(blank, self.mail))
+            self.assertEqual(empty[0], 2)
+            self.assertIn("empty", empty[2])
+            self.assertNotIn("at most 400", empty[2])
         self.assertEqual(self.printed(lambda: notes.say(["Seat", "14A 👋"], self.mail))[:2], (0, "Shown in the page.\n"))
         answers = list(self.mail.folder.glob("out-*.json"))
         self.assertEqual([json.loads(path.read_text(encoding="utf-8")) for path in answers], [{"text": "Seat 14A 👋"}])

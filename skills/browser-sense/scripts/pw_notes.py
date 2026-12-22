@@ -159,7 +159,10 @@ def say(args: list[str], mail: Mail) -> int:
     parser.add_argument("text", nargs="+")
     options = parser.parse_args([arg for arg in args if arg != "--json"])
     text = " ".join(options.text).strip()
-    if not text or len(text) > SAY_LIMIT:
+    if not text:
+        print("Error: the message is empty.", file=sys.stderr)
+        return 2
+    if len(text) > SAY_LIMIT:
         print(f"Error: say something short, at most {SAY_LIMIT} characters. Longer answers belong in the chat.",
               file=sys.stderr)
         return 2
