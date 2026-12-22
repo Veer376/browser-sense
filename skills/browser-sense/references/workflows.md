@@ -44,6 +44,19 @@ pw listen start '#build-status' --name build --on text --match '/passed|failed/i
 pw listen next build --timeout 1h     # in the background, if your harness wakes you
 ```
 
+If the change is only in an attribute (the text stays the same), watch the attribute:
+
+```bash
+pw listen start '#status' --name state --on attr --attributes data-state
+pw listen next state --timeout 1h
+```
+
+`pw listen next` returns when the attribute changes, for example:
+
+```json
+{"name":"state","matched":"attr","value":"away"}
+```
+
 Two waits at once need two listeners with different `--name`s. `pw listen next` without a name returns for whichever changes first.
 
 ## Take orders from a chat
