@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make Claude Code wait while you sign in to a website</title>
+<meta name="description" content="You sign in to a website, and Claude Code notices and carries on. No typing “done”. With a page to try it on, what a redirect does, and two ways without browser-sense.">
+<link rel="canonical" href="https://veer376.github.io/browser-sense/guides/manual-login-and-resume/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://veer376.github.io/browser-sense/guides/manual-login-and-resume/">
+<meta property="og:title" content="How to make Claude Code wait while you sign in to a website">
+<meta property="og:description" content="You sign in to a website, and Claude Code notices and carries on. No typing “done”. With a page to try it on, what a redirect does, and two ways without browser-sense.">
+<meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../site.css">
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to make Claude Code wait while you sign in to a website", "description": "You sign in to a website, and Claude Code notices and carries on. No typing “done”. With a page to try it on, what a redirect does, and two ways without browser-sense.", "datePublished": "2026-12-23", "url": "https://veer376.github.io/browser-sense/guides/manual-login-and-resume/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}}</script>
+</head>
+<body>
+
+<header class="top wrap">
+  <a class="name" href="../../"><img src="../../favicon.svg" width="24" height="24" alt="">browser-sense</a>
+  <nav><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+</header>
+
+<main class="wrap">
+<article>
+<h1>How to make Claude Code wait while you sign in to a website</h1>
+<p><a href="https://github.com/Veer376/browser-sense">browser-sense</a> is a free, open-source browser skill for Claude Code. Ask Claude to start its listener on the sign-in page and run <code>pw listen next</code> in the background. Sign in yourself in the same tab, including any verification step. When the command ends, Claude Code wakes up and can check your account before it continues.</p>
+<h2 id="try-it-without-an-account">Try it without an account</h2>
+<p>Save this page as <code>sign-up.html</code> in an empty folder. You can use a made-up name. The form sends nothing to a server and creates no account.</p>
+<pre tabindex="0"><code>&lt;!doctype html&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;title&gt;Practice sign-up&lt;/title&gt;
+&lt;main id="page"&gt;
+  &lt;h1&gt;Create your account&lt;/h1&gt;
+  &lt;form&gt;&lt;label&gt;Any name &lt;input name="name" autocomplete="off"&gt;&lt;/label&gt; &lt;button&gt;Sign up&lt;/button&gt;&lt;/form&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  // Nothing is sent anywhere. The page only changes its own text.
+  document.querySelector('form').addEventListener('submit', event =&gt; {
+    event.preventDefault();
+    document.querySelector('#page').innerHTML = '&lt;h1&gt;Welcome!&lt;/h1&gt;&lt;button&gt;Create project&lt;/button&gt;';
+  });
+&lt;/script&gt;</code></pre>
+<p>Start a local server in that folder and leave it running.</p>
+<pre tabindex="0"><code>python3 -m http.server 8931 --bind 127.0.0.1</code></pre>
+<h2 id="give-claude-a-task-for-after-sign-in">Give Claude a task for after sign-in</h2>
+<p>If you need browser-sense, see <a href="#installation">Installation</a>. Give Claude the following instructions and commands together.</p>
+<blockquote><p>Open the practice page in a browser window I can use. Leave the form to me. Run the last command in the background with your Bash tool. Tell me when I can start. Then end your turn. When the command ends, take a fresh snapshot. Tell me whether the Create project button is there. Do not click it.</p></blockquote>
+<pre tabindex="0"><code>pw open --headed 'http://127.0.0.1:8931/sign-up.html'
+pw listen start '#page' --name signup --on added,text
+pw listen next signup --timeout 30m</code></pre>
+<p><code>--headed</code> gives you a window you can see. Wait for Claude to say it is ready. Type a name in the window Claude opened and click <b>Sign up</b>. Leave the tab open. You do not need to type a reply in the conversation.</p>
+<h2 id="read-the-recorded-result">Read the recorded result</h2>
+<p>For this recording, a timer filled in and submitted the form after 7 seconds. On your computer, that is you.</p>
+<pre tabindex="0"><code>{"status": "listening", "listener": "signup", "target": "#page", "element": {"tag": "main"}, "follows_replacement": true, "on": ["added", "text"], "match": null, "debounce_ms": 500, "url": "http://127.0.0.1:8931/sign-up.html", "tab": 0, "replaced": false}
+"sign-up in 7 seconds"
+--- next, 19:08:01
+{"status": "event", "listener": "signup", "kind": "added", "text": "Welcome!", "tag": "h1", "count": 2, "seq": 2, "at": "2026-12-22T13:38:07.657Z", "url": "http://127.0.0.1:8931/sign-up.html", "tab": 0, "pending": 0, "dropped": 0, "skipped_self": 0, "items": [{"seq": 1, "kind": "added", "text": "Welcome!", "tag": "h1", "at": "2026-12-22T13:38:07.657Z"}, {"seq": 2, "kind": "added", "text": "Create project", "tag": "button", "at": "2026-12-22T13:38:07.657Z"}]}
+exit 0, 19:08:08</code></pre>
+<p>The event starts with <b>Welcome!</b>. Look at <code>items</code> to see the rest of the change. The page also added the <b>Create project</b> button. Claude can now check whether that button is still there.</p>
+<h2 id="why-watch-the-area-around-the-form">Why watch the area around the form?</h2>
+<p>The page removes the form when you submit it. The surrounding <code>main</code> element stays in place. That is why the listener watches <code>#page</code>. A <a href="https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver">MutationObserver</a> inside the page records changes under that element. It can see the heading and button appear together.</p>
+<p>A small program checks the listener about 7 times a second. No model runs while it waits.</p>
+<h2 id="what-wakes-claude-code">What wakes Claude Code</h2>
+<p>Claude Code keeps the <a href="https://code.claude.com/docs/en/tools-reference#background-commands">background command</a> running after its turn ends. When the command finishes, the completion notice wakes Claude. Each wake-up is a normal turn that costs tokens. This also happens when the wait times out with exit code <code>124</code>.</p>
+<p>In Codex, the command only waits. Its exit does not wake an idle Codex session.</p>
+<h2 id="what-if-sign-in-redirects-you">What if sign-in redirects you?</h2>
+<p>A redirect can load a new page in the same tab. That removes the listener. The practice form itself stays on the same page. To try the navigation case separately, stop the first listener and reopen the form.</p>
+<pre tabindex="0"><code>pw listen stop signup
+pw open --headed 'http://127.0.0.1:8931/sign-up.html'
+pw listen start '#page' --name moved --on added,text
+pw listen next moved --timeout 30m</code></pre>
+<p>Have Claude run the last command in the background again. While it waits, reload the tab yourself. This removes the listener in the same way. Here is the separate navigation test from the recording.</p>
+<pre tabindex="0"><code>{"status": "listening", "listener": "moved", "target": "#page", "element": {"tag": "main"}, "follows_replacement": true, "on": ["added", "text"], "match": null, "debounce_ms": 500, "url": "http://127.0.0.1:8931/sign-up.html", "tab": 0, "replaced": false}
+"the page moves on in 5 seconds"
+{"status": "lost", "listener": "moved", "reason": "page_changed", "hint": "The page reloaded, navigated away or its tab closed. Run `pw listen start` again."}
+exit 3</code></pre>
+<p>Exit code <code>3</code> means the listener was lost. Here <code>page_changed</code> tells you why. Have Claude take a fresh snapshot once the destination loads. If another sign-in step remains, find the area that will change there. Run <code>pw listen start</code> with its selector and start a new background wait.</p>
+<h2 id="check-the-account-before-continuing">Check the account before continuing</h2>
+<p><b>A changed page does not prove that sign-in succeeded.</b> An error message can change the form too. Even a welcome screen might belong to a different account.</p>
+<p>On a real site, enter your password and verification code directly in the browser. Tell Claude in advance which account you expect and what it may do next. For example, ask it to open the account menu and compare the active email address with yours. Only let it read your project list if the address matches. Otherwise, have it stop and ask you.</p>
+<h2 id="how-to-wait-without-browser-sense">How to wait without browser-sense</h2>
+<h3 id="use-monitor-for-a-specific-control">Use Monitor for a specific control</h3>
+<p>Claude Code’s <a href="https://code.claude.com/docs/en/tools-reference#monitor-tool">Monitor tool</a> passes each line of a script’s output to Claude. If you have <a href="https://playwright.dev/docs/library">Playwright</a> and Chromium, save this as <code>signup.mjs</code>. Ask Claude to run <code>node signup.mjs</code> with Monitor. Use the window the script opens.</p>
+<pre tabindex="0"><code>import { chromium } from 'playwright'
+
+const browser = await chromium.launch({ headless: false })
+const page = await browser.newPage()
+await page.goto('http://127.0.0.1:8931/sign-up.html')
+const button = page.getByRole('button', { name: 'Create project', exact: true })
+await button.waitFor({ timeout: 0 })
+console.log(await button.textContent())</code></pre>
+<p>This is useful when the same words might appear in help text. The script waits for a visible button. <code>timeout: 0</code> gives you all the time you need. Without it, Playwright gives up after 30 seconds. Close the practice window when you finish.</p>
+<h3 id="use-playwright-mcp-for-visible-text">Use Playwright MCP for visible text</h3>
+<p>If you already use <a href="https://github.com/microsoft/playwright-mcp#tools">Playwright MCP</a>, open the practice page in its visible browser. Ask Claude to call <code>browser_wait_for</code> with <code>{"text":"Welcome!","time":30}</code> while you submit the form. 30 seconds is the most it accepts, so this suits a short wait when the next page has a distinct heading. Check the account separately on a real site.</p>
+<h2 id="limits">Limits</h2>
+<p>Keep the computer awake and the conversation open. The page must stay open too. Reloading it or loading a new page ends the listener. The full sign-up flow was tested only on this practice page. Waiting works on other pages too: see <a href="../claude-code-watch-webpage/">how to wait for a build</a>. Support for Windows and Linux is new.</p>
+<h2 id="installation">Installation</h2>
+<p>Paste this into Claude Code. It installs browser-sense for all your projects and sets it up with you.</p>
+<pre tabindex="0"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+npx -y skills add Veer376/browser-sense -g -y
+Then follow ~/.agents/skills/browser-sense/references/setup.md
+Keep it short: show me only its step cards, one at a time.</code></pre>
+<p>If you would rather keep your own Chrome out of it, say "skip" when Claude asks to connect it. Then it uses a separate browser. You find the source and the setup steps on <a href="https://github.com/Veer376/browser-sense">GitHub</a>.</p>
+<p>Tested on macOS on 23 December 2026 with browser-sense 1.0.6. The two Playwright ways were tested on 22 December with Playwright 1.66.1.</p>
+</article>
+<p class="next">Next: <a href="../claude-code-watch-webpage/">How to make Claude Code wait for a webpage to change, without polling</a></p>
+</main>
+
+<footer class="wrap">
+  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.</p>
+</footer>
+
+<!-- Counts visits. The fixed version and its hash make sure that it stays the script we read. -->
+<script data-goatcounter="https://browser-sense.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+</body>
+</html>

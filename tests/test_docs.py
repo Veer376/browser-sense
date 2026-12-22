@@ -75,6 +75,32 @@ class DocsTests(unittest.TestCase):
         self.assertIn(prompt, website)
         self.assertIn("references/setup.md", prompt)
         self.assertIn("outside your sandbox", prompt, "Codex cannot create ~/.agents inside its own")
+        for page in [*(ROOT / "website/guides").glob("*/index.html"), ROOT / "website/llms.txt"]:
+            with self.subTest(page=page.parent.name):
+                self.assertIn(prompt, page.read_text(encoding="utf-8"))
+
+    def test_search_engines_can_find_every_page(self):
+        base = "https://veer376.github.io/browser-sense/"
+        listed = set(re.findall(r"<loc>(.*?)</loc>", (ROOT / "website/sitemap.xml").read_text(encoding="utf-8")))
+        public = set()
+        for page in (ROOT / "website").rglob("index.html"):
+            text = page.read_text(encoding="utf-8")
+            if 'name="robots" content="noindex"' in text:
+                continue
+            folder = page.parent.relative_to(ROOT / "website").as_posix()
+            address = base + ("" if folder == "." else folder + "/")
+            public.add(address)
+            with self.subTest(page=folder):
+                self.assertIn(f'<link rel="canonical" href="{address}">', text)
+                for target in re.findall(r'(?:href|src)="(\.\.?/[^"#]*)', text):
+                    self.assertTrue((page.parent / target).exists(), f"missing: {target}")
+        self.assertEqual(listed, public)
+
+    def test_the_marketplace_offers_this_plugin(self):
+        def read(name):
+            return json.loads((ROOT / ".claude-plugin" / name).read_text(encoding="utf-8"))
+        offered = read("marketplace.json")["plugins"]
+        self.assertEqual([(each["name"], each["source"]) for each in offered], [(read("plugin.json")["name"], "./")])
 
     def test_help_mentions_every_adapter_command(self):
         text = pw._help()
