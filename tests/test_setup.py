@@ -414,14 +414,11 @@ class VideoTests(EmptyHome):
     def test_stop_preserves_parentheses_and_separates_recordings(self):
         folder = self.home / "Program Files (x86)"
         folder.mkdir()
-        first = folder / "Demo (1).webm"
-        second = self.home / "Take (edit (2)).webm"
-        for video in (first, second):
+        videos = [folder / "Demo (1).webm", self.home / "Take (edit (2)).webm", self.home / "only one (.webm"]
+        for video in videos:
             video.write_bytes(b"video")
-        for separator in ("\n- ", " "):
-            with self.subTest(separator=separator):
-                output = f"- [Video]({first}){separator}[Video]({second})\n"
-                self.assertEqual(self.stop(output), (0, f"Video: {first}\nVideo: {second}\n"))
+        output = "### Result\n" + "".join(f"- [Video]({video})\n" for video in videos)
+        self.assertEqual(self.stop(output), (0, "".join(f"Video: {video}\n" for video in videos)))
 
     def test_a_link_to_a_file_that_was_never_written_is_an_error(self):
         with self.assertRaisesRegex(pw.PwError, "Nothing was recorded.*pw setup"):
