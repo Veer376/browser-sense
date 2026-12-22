@@ -156,6 +156,19 @@ class SandboxTests(EmptyHome):
         self.assertEqual(code, 0)
         self.assertIn("pw setup", out)
 
+    def test_own_commands_show_their_help_without_playwright(self):
+        for command in ("observe", "replace"):
+            for flag in ("--help", "-h"):
+                with self.subTest(command=command, flag=flag), \
+                        mock.patch.object(pw, "run_visible", side_effect=AssertionError("must not start")), \
+                        mock.patch.object(pw, "run_upstream", side_effect=AssertionError("must not start")):
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit) as stop:
+                            pw.main([command, flag])
+                    self.assertEqual(stop.exception.code, 0)
+                    self.assertIn(f"pw {command}", out.getvalue())
+
 
 class CommandTests(EmptyHome):
     def typed(self, name: str) -> str:

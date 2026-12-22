@@ -1596,6 +1596,17 @@ def _main(argv: list[str] | None = None) -> int:
             return diagnostics.diagnose(args[:index] + args[index + 1:],
                 diagnostics.scope(_lock_root(), _owner(source_env), session), session if explicit else None)
         help_only = any(arg in {"--help", "-h", "--version"} for arg in args)
+        if command in {"observe", "replace"} and not bypass and any(
+            arg in {"--help", "-h"} for arg in args
+        ):
+            custom_index = command_index(args)
+            assert custom_index is not None
+            custom = _custom_args(args, custom_index)
+            if command == "observe":
+                _observe_parser().parse_args(custom)
+            else:
+                _replace_parser().parse_args(custom)
+            return 0
         tab_subcommand = None
         if command == "tab":
             tab_index = command_index(args)
