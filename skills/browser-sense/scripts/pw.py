@@ -978,13 +978,31 @@ def prepared_screenshot(
     return result, path
 
 
+def _video_links(output: str) -> list[str]:
+    """Read each Markdown destination, including parentheses in the path."""
+    links = []
+    for line in output.splitlines():
+        for part in line.split("[Video](")[1:]:
+            depth = 0
+            for index, char in enumerate(part):
+                if char == "(":
+                    depth += 1
+                elif char == ")":
+                    if depth == 0:
+                        if index:
+                            links.append(part[:index])
+                        break
+                    depth -= 1
+    return links
+
+
 def stop_video(args: list[str], session: str, env: dict[str, str]) -> int | None:
     """Upstream links a relative path, even when it recorded nothing; report the real file."""
     index = command_index(args)
     if index is None or args[index] != "video-stop" or "--json" in args or "--raw" in args:
         return None
     result = run_upstream(args, session, env, capture=True)
-    links = re.findall(r"\[Video\]\(([^)]+)\)", result.stdout)
+    links = _video_links(result.stdout)
     if result.returncode or not links:
         _emit_result(result, env)
         return result.returncode

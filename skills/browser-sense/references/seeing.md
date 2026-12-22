@@ -65,4 +65,7 @@ pw video start /abs/path/demo.webm --size 1280x720 && pw click e12 && pw replace
 
 The recording is a `.webm` file and shows your cursor as it moves. `pw video chapter "Checkout"` adds a title card. If `video start` says a file does not exist, run `pw setup` once: it installs the encoder.
 
+Quote paths with spaces or parentheses in your shell, for example `pw video start "Demo (1).webm"`.
+`pw video stop` prints the full path of each saved recording.
+
 You cannot watch the video yourself. To check a movement, use `pw observe` on the page.
