@@ -578,6 +578,107 @@ class InteractionTests(unittest.TestCase):
             generated.index("keyboard.type"),
         )
 
+    def _replace(self, args):
+        result = subprocess.CompletedProcess(
+            [], 0, '{"status":"replaced","submitted":false}', ""
+        )
+        with (
+            mock.patch.object(pw, "_run_generated_code", return_value=result) as run,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            code = pw.replace(args, "test", {})
+        return code, output.getvalue(), run.call_args.args[0]
+
+    def test_replace_types_text_that_starts_with_a_minus(self):
+        for text in ("-draft", "-5%", "--foo", "-1", "- item"):
+            with self.subTest(text=text):
+                code, _, generated = self._replace(["f1e3", text])
+                self.assertEqual(code, 0)
+                self.assertIn(f'"text":{json.dumps(text)}', generated)
+
+    def test_replace_options_work_around_the_text_and_after_separator(self):
+        for args, text, submitted, as_json in (
+            (["--submit", "f1e3", "-draft"], "-draft", True, False),
+            (["f1e3", "--submit", "-draft"], "-draft", True, False),
+            (["f1e3", "-draft", "--submit"], "-draft", True, False),
+            (["f1e3", "-draft", "--json"], "-draft", False, True),
+            (["f1e3", "-5%", "--submit", "--json"], "-5%", True, True),
+            (["f1e3", "--", "--submit"], "--submit", False, False),
+            (["--json", "f1e3", "--", "-draft"], "-draft", False, True),
+        ):
+            with self.subTest(args=args):
+                code, output, generated = self._replace(args)
+                self.assertEqual(code, 0)
+                self.assertIn(f'"text":{json.dumps(text)}', generated)
+                self.assertIn(f'"submit":{"true" if submitted else "false"}', generated)
+                if as_json:
+                    self.assertEqual(json.loads(output), {"status": "replaced", "submitted": False})
+                else:
+                    self.assertEqual(
+                        output, "Replaced text and submitted.\n" if submitted else "Replaced text.\n"
+                    )
+
+    def test_replace_help_works_before_between_and_after_the_text(self):
+        for args in (
+            ["--help"], ["-h"], ["f1e3", "--help"], ["f1e3", "-h"],
+            ["f1e3", "--help", "hello"], ["f1e3", "hello", "--help"], ["--submit", "f1e3", "-h"],
+            ["f1e3", "-draft", "--help"], ["f1e3", "-draft", "-h"],
+        ):
+            with self.subTest(args=args), \
+                    mock.patch.object(pw, "_run_generated_code") as run, \
+                    contextlib.redirect_stdout(io.StringIO()) as output, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    pw.replace(args, "test", {})
+            self.assertEqual(stopped.exception.code, 0)
+            self.assertIn("pw replace", output.getvalue())
+            run.assert_not_called()
+
+    def test_replace_refuses_missing_text_and_unknown_arguments(self):
+        for args in (
+            ["f1e3"], ["f1e3", "--submit"], ["--bogus", "f1e3", "hello"], ["f1e3", "hello", "extra"],
+        ):
+            with self.subTest(args=args), \
+                    mock.patch.object(pw, "_run_generated_code") as run, \
+                    contextlib.redirect_stderr(io.StringIO()) as errors:
+                with self.assertRaises(SystemExit) as stopped:
+                    pw.replace(args, "test", {})
+            self.assertEqual(stopped.exception.code, 2)
+            self.assertIn("error:", errors.getvalue())
+            run.assert_not_called()
+
+    def test_main_does_not_treat_text_after_separator_as_help(self):
+        result = subprocess.CompletedProcess(
+            [], 0, '{"status":"replaced","submitted":false}', ""
+        )
+        for argv, text in (
+            (["--session=test", "replace", "e7", "-draft"], "-draft"),
+            (["--session=test", "replace", "e7", "--", "--help"], "--help"),
+            (["--session=test", "replace", "e7", "--", "--session=other"], "--session=other"),
+        ):
+            with self.subTest(argv=argv), \
+                    mock.patch.object(pw, "prepared_environment", side_effect=dict), \
+                    mock.patch.object(pw, "_refuse_sandbox"), \
+                    mock.patch.object(pw, "_turn", return_value=contextlib.nullcontext()), \
+                    mock.patch.object(pw, "_run_generated_code", return_value=result) as run, \
+                    contextlib.redirect_stdout(io.StringIO()) as output:
+                code = pw._main(argv)
+            self.assertEqual(code, 0)
+            self.assertEqual(output.getvalue(), "Replaced text.\n")
+            self.assertIn(f'"text":{json.dumps(text)}', run.call_args.args[0])
+
+    def test_main_shows_replace_help_after_minus_prefixed_text(self):
+        for args in (["replace", "e7", "-draft", "--help"], ["replace", "e7", "-draft", "-h"]):
+            with self.subTest(args=args), \
+                    mock.patch.object(pw, "prepared_environment", side_effect=AssertionError("must not start")), \
+                    mock.patch.object(pw, "_run_generated_code", side_effect=AssertionError("must not start")), \
+                    contextlib.redirect_stdout(io.StringIO()) as output, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    pw._main(args)
+            self.assertEqual(stopped.exception.code, 0)
+            self.assertIn("pw replace", output.getvalue())
+
     def test_generated_code_file_is_private_and_removed(self):
         observed = {}
 

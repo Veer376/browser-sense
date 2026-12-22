@@ -154,10 +154,25 @@ def notes(args: list[str], mail: Mail) -> int:
     return 0
 
 
+def _say_args(args: list[str]) -> list[str]:
+    """Keep flags before `--`; the rest is text, even when it starts with a minus."""
+    flags: list[str] = []
+    text: list[str] = []
+    for index, arg in enumerate(args):
+        if arg == "--":
+            text.extend(args[index + 1 :])
+            break
+        if arg in {"-h", "--help"}:
+            flags.append(arg)
+        elif arg != "--json":
+            text.append(arg)
+    return [*flags, "--", *text] if text else flags
+
+
 def say(args: list[str], mail: Mail) -> int:
     parser = argparse.ArgumentParser(prog="pw say", description="Answer the person in the page, in a sentence or two.")
     parser.add_argument("text", nargs="+")
-    options = parser.parse_args([arg for arg in args if arg != "--json"])
+    options = parser.parse_args(_say_args(args))
     text = " ".join(options.text).strip()
     if not text or len(text) > SAY_LIMIT:
         print(f"Error: say something short, at most {SAY_LIMIT} characters. Longer answers belong in the chat.",

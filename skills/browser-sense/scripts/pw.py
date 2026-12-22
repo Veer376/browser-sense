@@ -128,6 +128,9 @@ def extract_session(
     index = 0
     while index < len(args):
         arg = args[index]
+        if arg == "--":
+            cleaned.extend(args[index:])
+            break
         if arg in {"-s", "--session"}:
             if index + 1 >= len(args):
                 raise PwError(f"{arg} requires a session name.")
@@ -654,6 +657,26 @@ def _replace_parser() -> argparse.ArgumentParser:
     return parser
 
 
+REPLACE_FLAGS = {"--submit", "--json", "--help", "-h"}
+
+
+def _replace_args(raw_args: list[str]) -> list[str]:
+    """Put the target and text after `--` so either may start with a minus, on every Python."""
+    flags: list[str] = []
+    positionals: list[str] = []
+    literal = False
+    for arg in raw_args:
+        if not literal and arg == "--":
+            literal = True
+        elif not literal and arg in REPLACE_FLAGS:
+            flags.append(arg)
+        elif not literal and arg.startswith("-") and not positionals:
+            flags.append(arg)  # unknown before the target: argparse refuses it
+        else:
+            positionals.append(arg)
+    return [*flags, "--", *positionals] if positionals else flags
+
+
 def _replace_code(config: dict[str, object]) -> str:
     encoded = json.dumps(config, separators=(",", ":"))
     target = _interaction_target_js()
@@ -695,7 +718,7 @@ def _replace_code(config: dict[str, object]) -> str:
 
 
 def replace(raw_args: list[str], session: str, env: dict[str, str]) -> int:
-    options = _replace_parser().parse_args(raw_args)
+    options = _replace_parser().parse_args(_replace_args(raw_args))
     result = _run_generated_code(
         _replace_code(
             {
@@ -1638,9 +1661,14 @@ def _action_window(session: str | None, command: str):
             pass
 
 
+def _before_separator(args: list[str]) -> list[str]:
+    """The command and its options; an explicit `--` makes everything after it positional text."""
+    return args[: args.index("--")] if "--" in args else args
+
+
 def _refuse_sandbox(env: dict[str, str], args: list[str]) -> None:
     problem = setup.sandbox_problem(env)
-    if problem and not any(arg in {"--help", "-h"} for arg in args):
+    if problem and not any(arg in {"--help", "-h"} for arg in _before_separator(args)):
         raise PwError(problem)
 
 
@@ -1679,9 +1707,10 @@ def _main(argv: list[str] | None = None) -> int:
             index = command_index(args)
             return diagnostics.diagnose(args[:index] + args[index + 1:],
                 diagnostics.scope(_lock_root(), _owner(source_env), session), session if explicit else None)
-        help_only = any(arg in {"--help", "-h", "--version"} for arg in args)
+        options = _before_separator(args)
+        help_only = any(arg in {"--help", "-h", "--version"} for arg in options)
         if command in {"observe", "replace"} and not bypass and any(
-            arg in {"--help", "-h"} for arg in args
+            arg in {"--help", "-h"} for arg in options
         ):
             custom_index = command_index(args)
             assert custom_index is not None
@@ -1689,7 +1718,7 @@ def _main(argv: list[str] | None = None) -> int:
             if command == "observe":
                 _observe_parser().parse_args(custom)
             else:
-                _replace_parser().parse_args(custom)
+                _replace_parser().parse_args(_replace_args(custom))
             return 0
         tab_subcommand = None
         if command == "tab":
