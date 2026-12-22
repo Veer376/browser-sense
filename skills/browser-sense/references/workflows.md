@@ -51,10 +51,10 @@ pw listen start '#status' --name state --on attr --attributes data-state
 pw listen next state --timeout 1h
 ```
 
-`pw listen next` returns when the attribute changes, for example:
+`pw listen next` returns when the attribute changes. Shortened, it prints:
 
 ```json
-{"name":"state","matched":"attr","value":"away"}
+{"status": "event", "listener": "state", "kind": "attr", "attr": "data-state", "before": "online", "after": "away", "count": 1}
 ```
 
 Two waits at once need two listeners with different `--name`s. `pw listen next` without a name returns for whichever changes first.
