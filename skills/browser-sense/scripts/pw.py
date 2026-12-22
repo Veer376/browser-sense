@@ -967,6 +967,7 @@ def prepared_screenshot(
         return None
     result = list(args)
     filename: str | None = None
+    filename_index: int | None = None
     cursor = index + 1
     while cursor < len(result):
         arg = result[cursor]
@@ -974,11 +975,13 @@ def prepared_screenshot(
             if cursor + 1 >= len(result):
                 raise PwError(f"{arg} requires a path.")
             filename = result[cursor + 1]
+            filename_index = cursor
             result[cursor : cursor + 2] = [f"--filename={filename}"]
             cursor += 1
             continue
         if arg.startswith(("--output=", "--filename=")):
             filename = arg.split("=", 1)[1]
+            filename_index = cursor
             result[cursor] = f"--filename={filename}"
         cursor += 1
     if not filename:
@@ -989,6 +992,8 @@ def prepared_screenshot(
         if not path.is_absolute():
             path = Path.cwd() / path
         path = path.resolve()
+        if filename_index is not None:
+            result[filename_index] = f"--filename={path}"
     if path.exists():
         raise PwError(f"Refusing to overwrite existing screenshot: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)

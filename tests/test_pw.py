@@ -241,6 +241,29 @@ class ArgumentTests(PrivateState):
             self.assertEqual(path.parent, Path(directory).resolve())
             self.assertIn(f"--filename={path}", prepared)
 
+    def test_screenshot_expands_tilde_in_passed_argument(self):
+        home = self.root / "home"
+        home.mkdir()
+        target = (home / "page.png").resolve()
+        with mock.patch.dict(os.environ, {"HOME": str(home), "USERPROFILE": str(home)}):
+            for args in (
+                ["screenshot", "--output=~/page.png"],
+                ["screenshot", "--output", "~/page.png"],
+                ["screenshot", "--filename=~/page.png"],
+            ):
+                with self.subTest(args=args):
+                    prepared, path = pw.prepared_screenshot(args, "test", {})
+                    self.assertEqual(path, target)
+                    self.assertIn(f"--filename={target}", prepared)
+            target.write_bytes(b"png")
+            for args in (
+                ["screenshot", "--output=~/page.png"],
+                ["screenshot", "--output", "~/page.png"],
+                ["screenshot", "--filename=~/page.png"],
+            ):
+                with self.subTest(existing=args), self.assertRaisesRegex(pw.PwError, "overwrite"):
+                    pw.prepared_screenshot(args, "test", {})
+
     @unittest.skipIf(WINDOWS, "there the temporary folder is this person's already")
     def test_only_the_person_can_read_what_is_saved_in_the_shared_temporary_folder(self):
         with mock.patch.object(pw.tempfile, "gettempdir", return_value=str(self.root)):
