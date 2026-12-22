@@ -26,11 +26,18 @@ class DiagnosticsTests(unittest.TestCase):
         self.addCleanup(self.stack.close)
         self.stack.enter_context(mock.patch.object(pw, '_lock_root', return_value=self.root))
 
-    def test_all_pw_commands_are_recognized(self):
-        for command in ('wait', 'state', 'notes', 'note-add', 'note-list', 'guide', 'stats', 'clear-notes'):
-            with self.subTest(command=command):
-                self.assertIn(command, diag.COMMANDS)
-        self.assertNotIn('not-a-command', diag.COMMANDS)
+    def test_real_commands_keep_their_name_and_made_up_ones_do_not(self):
+        real = ('notes', 'say', 'resize', 'request', 'go-back', 'go-forward')
+        env = {'LOCAL_SYSTEM_CONVERSATION_ID': 'caller-a'}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(pw, '_main', return_value=0):
+            for command in (*real, 'not-a-command'):
+                pw.main(['-s=one', command, 'typed-secret'])
+        files = list(diag.scope(self.root, pw._owner(env), 'one').glob('*.json'))
+        self.assertEqual(sorted(json.loads(file.read_text())['command'] for file in files), sorted([*real, 'unknown']))
+        self.assertNotIn('typed-secret', ''.join(file.read_text() for file in files))
+
+    def test_every_command_that_acts_on_a_page_has_a_name(self):
+        self.assertLessEqual(pw.listen.INTERACTION_COMMANDS | pw.listen.SILENT_COMMANDS, diag.COMMANDS)
 
     def test_browser_failure_is_recorded_without_arguments_or_output_contents(self):
         env = {'LOCAL_SYSTEM_CONVERSATION_ID': 'caller-a', 'SECRET_TOKEN': 'never-record-this'}
