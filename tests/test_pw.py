@@ -45,6 +45,14 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(pw.PwError):
             pw.extract_session(["-s=one", "--session=two", "snapshot"], {})
 
+    def test_names_that_mean_something_else_to_us_are_refused(self):
+        for name in (".", "..", "...", "global", "Global"):
+            for args, env in (([f"--session={name}", "close"], {}), (["close"], {"PLAYWRIGHT_CLI_SESSION": name})):
+                with self.subTest(name=name, env=env), self.assertRaisesRegex(pw.PwError, "cannot be a session name"):
+                    pw.extract_session(args, env)
+        for name in ("a..b", ".hidden", "global-news"):
+            self.assertEqual(pw.extract_session([f"-s={name}", "close"], {})[0], name)
+
 
 class PrivateState(unittest.TestCase):
     """The adapter's own state goes to a temporary folder, never to the home of whoever runs the tests."""
@@ -99,6 +107,15 @@ class OpenTests(PrivateState):
         self.assertEqual(self.open("u", "--mobile", mode="existing"), ["open", "u", "--mobile"])
         self.assertEqual(self.open("u", mode="existing"), ["goto", "u"])
         self.assertTrue(self.attached)
+
+    def test_json_after_the_address_changes_only_what_is_printed(self):
+        for option in ("--json", "--raw"):
+            with self.subTest(option=option):
+                self.assertEqual(self.open("u", option, running=False, mode="existing"), [option, "goto", "u"])
+                self.assertTrue(self.attached, "their own Chrome")
+                self.assertEqual(self.open("u2", option, mode="existing"), [option, "goto", "u2"])
+                self.assertFalse(self.attached, "it is open already")
+                self.assertEqual(self.open(option, "u3", "--mobile", running=False), [option, "open", "u3", "--mobile"])
 
     def test_options_this_adapter_does_not_know_are_left_to_playwright(self):
         for args in (("u", "--new-option"), ("u", "--headed=false"), ("u", "--device")):
@@ -223,6 +240,33 @@ class ArgumentTests(PrivateState):
             self.assertTrue(path.is_absolute())
             self.assertEqual(path.parent, Path(directory).resolve())
             self.assertIn(f"--filename={path}", prepared)
+
+    @unittest.skipIf(WINDOWS, "there the temporary folder is this person's already")
+    def test_only_the_person_can_read_what_is_saved_in_the_shared_temporary_folder(self):
+        with mock.patch.object(pw.tempfile, "gettempdir", return_value=str(self.root)):
+            folder = self.root / f"pw-{os.getuid()}"
+            for before in (None, 0o755):
+                with self.subTest(before=before):
+                    if before:
+                        folder.chmod(before)
+                    _, path = pw.prepared_screenshot(["screenshot"], "test", {})
+                    self.assertEqual(path.parent, (folder / "test").resolve())
+                    self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+            with mock.patch.object(pw.os, "getuid", return_value=os.getuid() + 1), \
+                    self.assertRaisesRegex(pw.PwError, "PW_OUTPUT_DIR"):
+                folder.rename(self.root / f"pw-{os.getuid()}")  # as if somebody else had made ours
+                pw.prepared_screenshot(["screenshot"], "test", {})
+
+    @unittest.skipIf(WINDOWS, "there the temporary folder is this person's already")
+    def test_a_link_somebody_left_in_the_shared_temporary_folder_is_not_followed(self):
+        (self.root / "theirs").mkdir()
+        with mock.patch.object(pw.tempfile, "gettempdir", return_value=str(self.root)):
+            for target in ("theirs", "nowhere"):
+                link = self.root / f"pw-{os.getuid()}"
+                link.symlink_to(self.root / target)
+                with self.subTest(target=target), self.assertRaisesRegex(pw.PwError, "PW_OUTPUT_DIR"):
+                    pw.prepared_screenshot(["screenshot"], "test", {})
+                link.unlink()
 
     def test_upstream_output_goes_to_a_private_folder_not_the_working_one(self):
         with tempfile.TemporaryDirectory() as directory:
