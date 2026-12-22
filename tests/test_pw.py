@@ -487,6 +487,32 @@ class ConfigurationTests(unittest.TestCase):
             with self.assertRaises(pw.PwError):
                 pw._read_token(invalid)
 
+    def test_doctor_gives_recovery_steps_for_a_damaged_token_without_blame_for_chrome(self):
+        with tempfile.TemporaryDirectory() as directory:
+            token_file = Path(directory) / "chrome.env"
+            token_file.write_text(
+                "PLAYWRIGHT_MCP_EXTENSION_TOKEN=secret-token-value\n", encoding="utf-8"
+            )
+            source = {"PWTEST_SOCKETS_DIR": directory}
+            with (
+                mock.patch.object(pw, "_cli_base", side_effect=pw.PwError("Playwright CLI is not installed yet.")),
+                mock.patch.object(pw, "chrome_token_file", return_value=token_file),
+                mock.patch.object(pw.system, "chrome", return_value=sys.executable),
+                mock.patch.object(pw, "_load_pillow", side_effect=pw.PwError("Pillow not installed")),
+                mock.patch.object(pw.setup, "private_python", return_value=Path(sys.executable)),
+                mock.patch.object(pw.setup, "has_pillow", return_value=False),
+                contextlib.redirect_stdout(io.StringIO()) as out,
+            ):
+                code = pw.doctor(["--json"], "recover", source)
+
+            output = out.getvalue()
+            report = json.loads(output)
+            self.assertEqual(code, 1)
+            self.assertEqual(report["extensionToken"], "invalid")
+            self.assertTrue(any("pw pair" in error and "pw unpair" in error for error in report["errors"]))
+            self.assertFalse(any("Google Chrome is missing" in error for error in report["errors"]))
+            self.assertNotIn("secret-token-value", output)
+
     def test_output_redacts_extension_tokens(self):
         token = "a" * 43
         text = f"https://example.test/connect?token={token}&client=x"
