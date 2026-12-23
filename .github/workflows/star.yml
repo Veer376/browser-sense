@@ -1,0 +1,25 @@
+name: Star
+
+# A new star becomes a boat in the README's picture without waiting for the timer. GitHub reports the
+# result to whoever started a run, which is the person with the star here. So this only asks for a
+# new picture, and it never fails.
+on:
+  watch:
+    types: [started]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  boat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 10  # GitHub needs a moment to count the star
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

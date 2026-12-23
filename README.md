@@ -10,7 +10,7 @@
 </p>
 <p align="center"><sub>Left: it hears you sign up (<a href="https://veer376.github.io/browser-sense/#film">watch the whole film</a>). Right: you step in while it works.</sub></p>
 
-A skill for Claude Code, Codex and Antigravity, on Mac, Windows and Linux. You paste one prompt, and your agent gets a real Chrome it can use.
+browser-sense is a free, open-source browser skill for Claude Code, Codex and Antigravity, on Mac, Windows and Linux. You paste one prompt, and your agent gets a real Chrome it can use. When it needs you to sign in to a website, just sign in: the page changes, your agent notices, and it carries on.
 
 - **Ears.** It hears when something on the page changes, and then acts. In Claude Code and Antigravity it sleeps until that happens.
 - **You can step in.** Write to it in a small chat in the page, and it reads that before its next click.
@@ -43,6 +43,13 @@ You need Google Chrome, Node.js 20 or newer and Python 3.9 or newer. If somethin
 - "This animation stutters. Look at it and find out where."
 - "Watch this page and tell me when the build finishes."
 - "Listen to this chat. When I write there, do what I ask and answer in the chat."
+
+## Guides
+
+- [How to make Claude Code wait while you sign in to a website](https://veer376.github.io/browser-sense/guides/manual-login-and-resume/)
+- [How to make Claude Code wait for a webpage to change, without polling](https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/)
+
+Both have an example you can run, and ways to do it without browser-sense.
 
 ## How the ears work
 
@@ -118,3 +125,10 @@ Tell me [what you did with it](https://github.com/Veer376/browser-sense/issues/n
 Made by [Veer376](https://github.com/Veer376). It runs Playwright CLI by Microsoft and began as a copy of the `playwright` skill in [openai/skills](https://github.com/openai/skills). Details are in [NOTICE](NOTICE). It is an independent project, not an official product of Microsoft, Google, OpenAI or Anthropic.
 
 [Apache License 2.0](LICENSE)
+
+<br>
+
+<p align="center">
+  <a href="https://veer376.github.io/browser-sense/harbor/"><img src="https://veer376.github.io/browser-sense/harbor.svg" width="100%" alt="A lighthouse at dusk. Every boat with a golden sail is a star on GitHub, and one more is still waiting in the dark."></a>
+</p>
+<p align="center">Every boat is a star on GitHub. The next one is still out there in the dark.<br><b>Show it the way: the star button is at the top of this page.</b><br>Click the harbor to steer the light yourself.</p>

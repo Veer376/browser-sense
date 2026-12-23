@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The harbor of browser-sense</title>
+<meta name="description" content="Every boat is a star on GitHub. The light of the lighthouse follows your mouse.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d13">
+<meta property="og:title" content="The harbor of browser-sense">
+<meta property="og:description" content="Every boat is a star on GitHub. The light of the lighthouse follows your mouse.">
+<meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../site.css">
+<style>
+  /* The land is lighthouse.svg, harbor.js draws the rest. The README shows the same harbor as a picture. */
+  body { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; background: #0b0e17; color: #f7f7f5; }
+  .harbor { position: relative; isolation: isolate; min-height: 660px; background: #0b0e17; overflow: clip; }
+  .harbor .wrap { pointer-events: none; }
+  .harbor a { pointer-events: auto; }
+  .words { display: grid; gap: 18px; justify-items: start; padding-top: clamp(12px, 4vh, 56px); }
+  h1 { max-width: 9.5em; font-size: clamp(38px, 5vw, 68px); }
+  #why { max-width: 25em; min-height: 3.1em; text-wrap: pretty; font-size: clamp(17px, 1.5vw, 20px); color: #d5d8e4; }
+  .button { background: #fff; color: #111214; }
+  #water { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+  #tower { position: absolute; right: 0; bottom: 0; z-index: -1; width: auto; height: 88%; max-width: none; }
+  #flare {
+    position: absolute; left: -190px; top: -190px; z-index: -1; width: 380px; height: 380px; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+    background: radial-gradient(closest-side, rgb(255 246 214 / 0.95), rgb(255 214 110 / 0.42) 14%, rgb(255 190 80 / 0.14) 42%, transparent);
+  }
+  footer { padding-block: 14px 16px; color: #a6a8ae; font-size: 14px; line-height: 22px; }
+  @media (max-width: 860px), (max-aspect-ratio: 11/10) {
+    /* The boats stay on the screen, so the land takes only the room below the words. */
+    .harbor { --tall: max(620px, 100svh); min-height: var(--tall); }
+    #tower { height: auto; width: min(max(min(100vw, 520px), 62vw), (var(--tall) - 335px) * 0.906); translate: 27% 0; }
+  }
+  @media (max-width: 860px) { .top { padding-block: 14px; } }
+</style>
+</head>
+<body>
+<main class="harbor" id="harbor">
+  <div class="top wrap">
+    <a class="name" href="../"><sense-cursor></sense-cursor>browser-sense</a>
+    <nav><a href="../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+  </div>
+  <div class="words wrap" aria-live="polite">
+    <h1 id="found">Show the next one the way</h1>
+    <p id="why">A star on GitHub helps the next person find browser-sense.</p>
+    <a class="button" id="star" href="https://github.com/Veer376/browser-sense" target="_blank" rel="noopener" data-goatcounter-click="star-lighthouse">Star it on GitHub</a>
+  </div>
+  <canvas id="water" aria-hidden="true"></canvas>
+  <img id="tower" src="lighthouse.svg" width="580" height="640" alt="">
+  <div id="flare"></div>
+</main>
+<footer><p class="wrap">This page counts visits and star clicks, without cookies, and asks GitHub for the number of stars.</p></footer>
+
+<script data-goatcounter="https://browser-sense.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+<script src="../cursor.js"></script>
+<script src="../sound.js"></script>
+<script src="harbor.js"></script>
+</body>
+</html>

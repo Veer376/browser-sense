@@ -69,6 +69,16 @@ class PwError(RuntimeError):
     pass
 
 
+class InvalidTokenFile(PwError):
+    """The saved token is damaged. The message never repeats what is in the file."""
+
+    def __init__(self, path: Path):
+        super().__init__(
+            f"Invalid Playwright extension token file: {path}. "
+            "Run `pw pair` to reconnect Chrome, or `pw unpair` to use a separate browser."
+        )
+
+
 def _eprint(message: str) -> None:
     print(message, file=sys.stderr)
 
@@ -113,6 +123,9 @@ def _validate_session(value: str) -> str:
         raise PwError(
             "Session names may contain only letters, digits, '.', '_' and '-'."
         )
+    # `..` is the folder above ours, and global.lock is every session's. Some file systems ignore capitals.
+    if not value.strip(".") or value.lower() == "global":
+        raise PwError(f"{value!r} cannot be a session name. Choose another one.")
     return value
 
 
@@ -125,6 +138,9 @@ def extract_session(
     index = 0
     while index < len(args):
         arg = args[index]
+        if arg == "--":
+            cleaned.extend(args[index:])
+            break
         if arg in {"-s", "--session"}:
             if index + 1 >= len(args):
                 raise PwError(f"{arg} requires a session name.")
@@ -199,6 +215,8 @@ def _read_token(path: Path) -> str:
         raise PwError(
             f"Cannot read Playwright extension token file: {path}: {exc}"
         ) from exc
+    except UnicodeDecodeError:
+        raise InvalidTokenFile(path) from None
     values: list[str] = []
     for raw_line in lines:
         line = raw_line.strip()
@@ -208,12 +226,10 @@ def _read_token(path: Path) -> str:
             line = line[7:].lstrip()
         key, separator, value = line.partition("=")
         if separator != "=" or key != "PLAYWRIGHT_MCP_EXTENSION_TOKEN":
-            raise PwError(
-                f"Unexpected content in Playwright extension token file: {path}"
-            )
+            raise InvalidTokenFile(path)
         values.append(value.strip().strip("'\""))
     if len(values) != 1 or not TOKEN_RE.fullmatch(values[0]):
-        raise PwError(f"Invalid Playwright extension token file: {path}")
+        raise InvalidTokenFile(path)
     return values[0]
 
 
@@ -651,6 +667,26 @@ def _replace_parser() -> argparse.ArgumentParser:
     return parser
 
 
+REPLACE_FLAGS = {"--submit", "--json", "--help", "-h"}
+
+
+def _replace_args(raw_args: list[str]) -> list[str]:
+    """Put the target and text after `--` so either may start with a minus, on every Python."""
+    flags: list[str] = []
+    positionals: list[str] = []
+    literal = False
+    for arg in raw_args:
+        if not literal and arg == "--":
+            literal = True
+        elif not literal and arg in REPLACE_FLAGS:
+            flags.append(arg)
+        elif not literal and arg.startswith("-") and not positionals:
+            flags.append(arg)  # unknown before the target: argparse refuses it
+        else:
+            positionals.append(arg)
+    return [*flags, "--", *positionals] if positionals else flags
+
+
 def _replace_code(config: dict[str, object]) -> str:
     encoded = json.dumps(config, separators=(",", ":"))
     target = _interaction_target_js()
@@ -684,7 +720,11 @@ def _replace_code(config: dict[str, object]) -> str:
   }});
   await element.clear();
   await page.waitForTimeout(50);
-  if (await currentText() !== '') throw new Error('target did not clear before replacement');
+  // A page can put the old text back for a moment, and accept the empty field a little later.
+  for (let left = 40; await currentText() !== ''; left--) {{
+    if (!left) throw new Error('target did not clear before replacement; try `pw fill`, which sets the text in one step');
+    await page.waitForTimeout(50);
+  }}
   if (config.text) await page.keyboard.type(config.text);
   if (config.submit) await page.keyboard.press('Enter');
   return {{ status: 'replaced', submitted: config.submit }};
@@ -692,7 +732,7 @@ def _replace_code(config: dict[str, object]) -> str:
 
 
 def replace(raw_args: list[str], session: str, env: dict[str, str]) -> int:
-    options = _replace_parser().parse_args(raw_args)
+    options = _replace_parser().parse_args(_replace_args(raw_args))
     result = _run_generated_code(
         _replace_code(
             {
@@ -742,6 +782,7 @@ def _option_name(arg: str) -> str:
 SCREEN_OPTIONS = {"--mobile", "--device"}
 OPEN_FLAGS = {"--headed", "--persistent", "--mobile"}
 OPEN_VALUES = {"--browser", "--config", "--device", "--profile"}
+OUTPUT_OPTIONS = {"--json", "--raw"}  # of every command, and Playwright CLI takes them in any place
 
 
 def _split_open(tail: list[str]) -> tuple[list[str], dict[str, str | None]] | None:
@@ -847,8 +888,9 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
     index = command_index(args)
     if index is None or args[index] != "open" or "--help" in args or "-h" in args:
         return None
-    prefix = args[:index]
-    split = _split_open(args[index + 1 :])
+    tail = args[index + 1 :]
+    prefix = args[:index] + [arg for arg in tail if arg in OUTPUT_OPTIONS]
+    split = _split_open([arg for arg in tail if arg not in OUTPUT_OPTIONS])
     if split is None:
         _browser_file(session).unlink(missing_ok=True)
         return None
@@ -918,13 +960,25 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
     return result.returncode
 
 
+def _own_temporary_folder() -> Path:
+    """Everybody on a Linux computer shares /tmp, and a screenshot can show a private page."""
+    shared = Path(tempfile.gettempdir())
+    if system.WINDOWS:  # there it is this person's already
+        return shared / "pw"
+    folder = shared / f"pw-{os.getuid()}"
+    with contextlib.suppress(FileExistsError):
+        folder.mkdir(mode=0o700)
+    found = folder.lstat()
+    if not stat.S_ISDIR(found.st_mode) or found.st_uid != os.getuid():
+        raise PwError(f"Somebody else made {folder}, so what is saved there would not be private. "
+                      "Set PW_OUTPUT_DIR to a folder of your own.")
+    folder.chmod(0o700)
+    return folder
+
+
 def _output_root(session: str, env: dict[str, str]) -> Path:
     configured = env.get("PW_OUTPUT_DIR")
-    root = (
-        Path(configured).expanduser()
-        if configured
-        else Path(tempfile.gettempdir()) / "pw" / session
-    )
+    root = Path(configured).expanduser() if configured else _own_temporary_folder() / session
     root.mkdir(parents=True, exist_ok=True)
     return root.resolve()
 
@@ -950,6 +1004,7 @@ def prepared_screenshot(
         return None
     result = list(args)
     filename: str | None = None
+    filename_index: int | None = None
     cursor = index + 1
     while cursor < len(result):
         arg = result[cursor]
@@ -957,11 +1012,13 @@ def prepared_screenshot(
             if cursor + 1 >= len(result):
                 raise PwError(f"{arg} requires a path.")
             filename = result[cursor + 1]
+            filename_index = cursor
             result[cursor : cursor + 2] = [f"--filename={filename}"]
             cursor += 1
             continue
         if arg.startswith(("--output=", "--filename=")):
             filename = arg.split("=", 1)[1]
+            filename_index = cursor
             result[cursor] = f"--filename={filename}"
         cursor += 1
     if not filename:
@@ -972,10 +1029,31 @@ def prepared_screenshot(
         if not path.is_absolute():
             path = Path.cwd() / path
         path = path.resolve()
+        if filename_index is not None:
+            result[filename_index] = f"--filename={path}"
     if path.exists():
         raise PwError(f"Refusing to overwrite existing screenshot: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     return result, path
+
+
+def refuse_existing_video(args: list[str]) -> None:
+    """Upstream replaces the file. Every further tab gets a file too: `demo-1.webm`, `demo-2.webm`."""
+    index = command_index(args)
+    if index is None or args[index] != "video-start":
+        return
+    rest = args[index + 1 :]
+    names = [arg for before, arg in zip(["", *rest], rest) if not arg.startswith("-") and before != "--size"]
+    if not names:
+        return
+    path = Path(names[0]).resolve()
+    if path.exists():
+        raise PwError(f"Refusing to overwrite existing video: {path}. Choose another name.")
+    numbered = re.compile(re.escape(path.stem) + r"-\d+" + re.escape(path.suffix), re.I)
+    others = sorted(file.name for file in path.parent.iterdir() if numbered.fullmatch(file.name)) if path.parent.is_dir() else []
+    if others:
+        raise PwError(f"Refusing to record as {path.name}: other tabs would be saved as {path.stem}-1{path.suffix} "
+                      f"and so on, and {path.parent / others[0]} exists already. Choose another name.")
 
 
 def stop_video(args: list[str], session: str, env: dict[str, str]) -> int | None:
@@ -1385,11 +1463,21 @@ def doctor(raw_args: list[str], session: str, source_env: dict[str, str]) -> int
     }
     errors: list[str] = []
     warnings: list[str] = []
+    invalid_token_file = False
     try:
         env = prepared_environment(source_env)
     except PwError as exc:
         env = dict(source_env)
         errors.append(str(exc))
+        invalid_token_file = isinstance(exc, InvalidTokenFile)
+        try:
+            env["PW_BROWSER_MODE"] = browser_mode(env)
+        except PwError:
+            pass
+        if not env.get("PLAYWRIGHT_MCP_EXECUTABLE_PATH"):
+            chrome = system.chrome(env)
+            if chrome:
+                env["PLAYWRIGHT_MCP_EXECUTABLE_PATH"] = chrome
 
     try:
         cli = _cli_base(env, install=False)
@@ -1415,6 +1503,8 @@ def doctor(raw_args: list[str], session: str, source_env: dict[str, str]) -> int
         checks["extensionInstallUrl"] = EXTENSION_INSTALL_URL
     if checks["browserMode"] == "standalone":
         checks["extensionToken"] = "not-required"
+    elif invalid_token_file:
+        checks["extensionToken"] = "invalid"
     elif env.get("PLAYWRIGHT_MCP_EXTENSION_TOKEN"):
         checks["extensionToken"] = "configured"
     else:
@@ -1602,9 +1692,14 @@ def _action_window(session: str | None, command: str):
             pass
 
 
+def _before_separator(args: list[str]) -> list[str]:
+    """The command and its options; an explicit `--` makes everything after it positional text."""
+    return args[: args.index("--")] if "--" in args else args
+
+
 def _refuse_sandbox(env: dict[str, str], args: list[str]) -> None:
     problem = setup.sandbox_problem(env)
-    if problem and not any(arg in {"--help", "-h"} for arg in args):
+    if problem and not any(arg in {"--help", "-h"} for arg in _before_separator(args)):
         raise PwError(problem)
 
 
@@ -1643,9 +1738,10 @@ def _main(argv: list[str] | None = None) -> int:
             index = command_index(args)
             return diagnostics.diagnose(args[:index] + args[index + 1:],
                 diagnostics.scope(_lock_root(), _owner(source_env), session), session if explicit else None)
-        help_only = any(arg in {"--help", "-h", "--version"} for arg in args)
+        options = _before_separator(args)
+        help_only = any(arg in {"--help", "-h", "--version"} for arg in options)
         if command in {"observe", "replace"} and not bypass and any(
-            arg in {"--help", "-h"} for arg in args
+            arg in {"--help", "-h"} for arg in options
         ):
             custom_index = command_index(args)
             assert custom_index is not None
@@ -1653,11 +1749,10 @@ def _main(argv: list[str] | None = None) -> int:
             if command == "observe":
                 _observe_parser().parse_args(custom)
             else:
-                _replace_parser().parse_args(custom)
+                _replace_parser().parse_args(_replace_args(custom))
             return 0
-        options_before_separator = args[:args.index("--")] if "--" in args else args
         if command in {"listen", "notes", "say"} and not bypass and any(
-            arg in {"--help", "-h"} for arg in options_before_separator
+            arg in {"--help", "-h"} for arg in options
         ):
             custom_index = command_index(args)
             assert custom_index is not None
@@ -1731,6 +1826,7 @@ def _main(argv: list[str] | None = None) -> int:
                 return replace(_custom_args(args, custom_index), session, env)
         with _turn(session, command, env):
             if not bypass:
+                refuse_existing_video(args)
                 if command == "goto":
                     _keep_listening(session, env)
                 opened = managed_open(args, session, env)

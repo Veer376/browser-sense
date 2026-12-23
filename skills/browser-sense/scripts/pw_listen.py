@@ -109,9 +109,10 @@ def _debounce(value: str) -> float:
 
 
 def timeout(value: str) -> float | None:
-    if value.strip().lower() in {"0", "none", "never"}:
+    if value.strip().lower() in {"none", "never"}:
         return None
-    return _duration(value)
+    seconds = _duration(value, allow_zero=True)
+    return None if seconds == 0 else seconds
 
 
 def _name(value: str) -> str:

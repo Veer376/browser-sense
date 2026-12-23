@@ -125,12 +125,86 @@ class MailTests(unittest.TestCase):
     def test_answers_are_short_and_need_a_window(self):
         self.assertEqual(self.printed(lambda: notes.say(["Hello"], self.mail))[0], 1)
         self.show()
-        self.assertEqual(self.printed(lambda: notes.say(["x" * 401], self.mail))[0], 2)
-        self.assertEqual(self.printed(lambda: notes.say(["  "], self.mail))[0], 2)
+        too_long = self.printed(lambda: notes.say(["x" * 401], self.mail))
+        self.assertEqual(too_long[0], 2)
+        self.assertIn("at most 400 characters", too_long[2])
+        for blank in ([""], ["  "]):
+            empty = self.printed(lambda: notes.say(blank, self.mail))
+            self.assertEqual(empty[0], 2)
+            self.assertIn("empty", empty[2])
+            self.assertNotIn("at most 400", empty[2])
         self.assertEqual(self.printed(lambda: notes.say(["Seat", "14A 👋"], self.mail))[:2], (0, "Shown in the page.\n"))
         answers = list(self.mail.folder.glob("out-*.json"))
         self.assertEqual([json.loads(path.read_text(encoding="utf-8")) for path in answers], [{"text": "Seat 14A 👋"}])
         self.assertEqual([oct(path.stat().st_mode & 0o777) for path in answers], ["0o666" if os.name == "nt" else "0o600"])
+
+    def test_answers_can_start_with_a_minus(self):
+        self.show()
+        for args, shown in (
+            (["-draft"], "-draft"),
+            (["-5%"], "-5%"),
+            (["--foo"], "--foo"),
+            (["-1"], "-1"),
+            (["- item"], "- item"),
+            (["--", "--json"], "--json"),
+            (["--", "--help"], "--help"),
+            (["--json", "Hello"], "Hello"),
+            (["Hello", "--json"], "Hello"),
+            (["--json", "-draft"], "-draft"),
+            (["-draft", "--json"], "-draft"),
+            (["Discount:", "-5%"], "Discount: -5%"),
+            (["-draft", "ready"], "-draft ready"),
+            (["Hello", "--", "-draft"], "Hello -draft"),
+        ):
+            with self.subTest(args=args):
+                for path in self.mail.folder.glob("out-*.json"):
+                    path.unlink()
+                self.assertEqual(self.printed(lambda: notes.say(args, self.mail))[:2], (0, "Shown in the page.\n"))
+                answers = [json.loads(path.read_text(encoding="utf-8"))["text"]
+                           for path in self.mail.folder.glob("out-*.json")]
+                self.assertEqual(answers, [shown])
+
+    def test_answers_need_text_and_keep_help(self):
+        self.show()
+        for args in ([], ["--json"], ["--"], ["--json", "--"]):
+            with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()) as errors:
+                with self.assertRaises(SystemExit) as stopped:
+                    notes.say(args, self.mail)
+            self.assertEqual(stopped.exception.code, 2)
+            self.assertIn("text", errors.getvalue())
+        self.assertEqual(list(self.mail.folder.glob("out-*.json")), [])
+        for args in (
+            ["--help"], ["-h"], ["--help", "Hello"], ["Hello", "--help"],
+            ["--help", "-draft"], ["-draft", "--help"], ["-draft", "-h"],
+        ):
+            with self.subTest(args=args), \
+                    contextlib.redirect_stdout(io.StringIO()) as output, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    notes.say(args, self.mail)
+            self.assertEqual(stopped.exception.code, 0)
+            self.assertIn("pw say", output.getvalue())
+
+    def test_say_through_main_keeps_text_after_separator(self):
+        self.show()
+        for argv, shown in (
+            (["--session=test", "say", "-draft"], "-draft"),
+            (["--session=test", "say", "--", "--json"], "--json"),
+        ):
+            for path in self.mail.folder.glob("out-*.json"):
+                path.unlink()
+            with self.subTest(argv=argv), \
+                    mock.patch.object(pw, "prepared_environment", side_effect=dict), \
+                    mock.patch.object(pw, "_refuse_sandbox"), \
+                    mock.patch.object(pw, "command_lock", lambda *_: contextlib.nullcontext()), \
+                    mock.patch.object(pw, "_mail", return_value=self.mail), \
+                    contextlib.redirect_stdout(io.StringIO()) as output:
+                code = pw._main(argv)
+            self.assertEqual(code, 0)
+            self.assertEqual(output.getvalue(), "Shown in the page.\n")
+            answers = [json.loads(path.read_text(encoding="utf-8"))["text"]
+                       for path in self.mail.folder.glob("out-*.json")]
+            self.assertEqual(answers, [shown])
 
     def test_what_has_to_wait_for_a_note(self):
         self.put("in-1-a.json", {"text": "stop", "at": 1})

@@ -1,0 +1,43 @@
+# browser-sense
+
+> A free, open-source browser skill for Claude Code, Codex and Antigravity. It gives a coding agent a real Chrome (the person's own, or a separate one) and tells it when a page changes. When the person signs in, a build finishes or somebody replies, the agent notices and carries on. Nobody types "done".
+
+Use it when an agent has to wait for something on a web page, needs a site where the person signs in, or has to see an animation.
+
+## Install
+
+Give the agent this prompt:
+
+```text
+Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+npx -y skills add Veer376/browser-sense -g -y
+Then follow ~/.agents/skills/browser-sense/references/setup.md
+Keep it short: show me only its step cards, one at a time.
+```
+
+It needs Google Chrome, Node.js 20 or newer and Python 3.9 or newer. License: Apache-2.0. No account, no API key.
+
+## How it waits
+
+`pw listen start '#status' --name build --on text` puts a small listener (a MutationObserver) into the page. `pw listen next build --timeout 30m` stays quiet until something changes, prints the change as JSON and exits. Run it in the background: its exit wakes Claude Code and Antigravity. In Codex the command waits, but it does not wake an idle session. No model runs while it waits.
+
+## Limits
+
+- The page must stay open. A reload or a new page ends the listener, and the command says so with exit code 3.
+- The computer must be awake.
+- It listens in the main page, not inside iframes.
+- Made and used on a Mac. Windows and Linux are tested on every change, but new.
+- browser-sense itself sends nothing. What the agent looks at goes to the company behind the agent.
+
+## Guides
+
+- [How to make Claude Code wait while you sign in to a website](https://veer376.github.io/browser-sense/guides/manual-login-and-resume/)
+- [How to make Claude Code wait for a webpage to change, without polling](https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/)
+
+## Reference
+
+- [README](https://github.com/Veer376/browser-sense/blob/main/README.md)
+- [SKILL.md](https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/SKILL.md)
+- [How listening works](https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/listening.md)
+- [Logins, and keeping your own Chrome out of it](https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/logins.md)
+- [All commands](https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/cli.md)

@@ -45,13 +45,21 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(pw.PwError):
             pw.extract_session(["-s=one", "--session=two", "snapshot"], {})
 
+    def test_names_that_mean_something_else_to_us_are_refused(self):
+        for name in (".", "..", "...", "global", "Global"):
+            for args, env in (([f"--session={name}", "close"], {}), (["close"], {"PLAYWRIGHT_CLI_SESSION": name})):
+                with self.subTest(name=name, env=env), self.assertRaisesRegex(pw.PwError, "cannot be a session name"):
+                    pw.extract_session(args, env)
+        for name in ("a..b", ".hidden", "global-news"):
+            self.assertEqual(pw.extract_session([f"-s={name}", "close"], {})[0], name)
+
 
 class HelpWithoutSessionTests(unittest.TestCase):
     def test_custom_help_needs_no_session_or_browser(self):
         with tempfile.TemporaryDirectory() as directory:
             env = new_computer(Path(directory))
             for args in (["listen", "--help"], ["listen", "next", "--help"],
-                         ["notes", "--help"], ["say", "--help"], ["say", "-h"],
+                         ["notes", "--help"], ["say", "--help"], ["say", "-h"], ["say", "-draft", "--help"],
                          ["--json", "listen", "next", "-h"]):
                 with self.subTest(args=args):
                     result = subprocess.run([sys.executable, str(SCRIPT), *args], env=env,
@@ -134,6 +142,15 @@ class OpenTests(PrivateState):
         self.assertEqual(self.open("u", "--mobile", mode="existing"), ["open", "u", "--mobile"])
         self.assertEqual(self.open("u", mode="existing"), ["goto", "u"])
         self.assertTrue(self.attached)
+
+    def test_json_after_the_address_changes_only_what_is_printed(self):
+        for option in ("--json", "--raw"):
+            with self.subTest(option=option):
+                self.assertEqual(self.open("u", option, running=False, mode="existing"), [option, "goto", "u"])
+                self.assertTrue(self.attached, "their own Chrome")
+                self.assertEqual(self.open("u2", option, mode="existing"), [option, "goto", "u2"])
+                self.assertFalse(self.attached, "it is open already")
+                self.assertEqual(self.open(option, "u3", "--mobile", running=False), [option, "open", "u3", "--mobile"])
 
     def test_options_this_adapter_does_not_know_are_left_to_playwright(self):
         for args in (("u", "--new-option"), ("u", "--headed=false"), ("u", "--device")):
@@ -258,6 +275,56 @@ class ArgumentTests(PrivateState):
             self.assertTrue(path.is_absolute())
             self.assertEqual(path.parent, Path(directory).resolve())
             self.assertIn(f"--filename={path}", prepared)
+
+    def test_screenshot_expands_tilde_in_passed_argument(self):
+        home = self.root / "home"
+        home.mkdir()
+        target = (home / "page.png").resolve()
+        with mock.patch.dict(os.environ, {"HOME": str(home), "USERPROFILE": str(home)}):
+            for args in (
+                ["screenshot", "--output=~/page.png"],
+                ["screenshot", "--output", "~/page.png"],
+                ["screenshot", "--filename=~/page.png"],
+            ):
+                with self.subTest(args=args):
+                    prepared, path = pw.prepared_screenshot(args, "test", {})
+                    self.assertEqual(path, target)
+                    self.assertIn(f"--filename={target}", prepared)
+            target.write_bytes(b"png")
+            for args in (
+                ["screenshot", "--output=~/page.png"],
+                ["screenshot", "--output", "~/page.png"],
+                ["screenshot", "--filename=~/page.png"],
+            ):
+                with self.subTest(existing=args), self.assertRaisesRegex(pw.PwError, "overwrite"):
+                    pw.prepared_screenshot(args, "test", {})
+
+    @unittest.skipIf(WINDOWS, "there the temporary folder is this person's already")
+    def test_only_the_person_can_read_what_is_saved_in_the_shared_temporary_folder(self):
+        with mock.patch.object(pw.tempfile, "gettempdir", return_value=str(self.root)):
+            folder = self.root / f"pw-{os.getuid()}"
+            for before in (None, 0o755):
+                with self.subTest(before=before):
+                    if before:
+                        folder.chmod(before)
+                    _, path = pw.prepared_screenshot(["screenshot"], "test", {})
+                    self.assertEqual(path.parent, (folder / "test").resolve())
+                    self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+            with mock.patch.object(pw.os, "getuid", return_value=os.getuid() + 1), \
+                    self.assertRaisesRegex(pw.PwError, "PW_OUTPUT_DIR"):
+                folder.rename(self.root / f"pw-{os.getuid()}")  # as if somebody else had made ours
+                pw.prepared_screenshot(["screenshot"], "test", {})
+
+    @unittest.skipIf(WINDOWS, "there the temporary folder is this person's already")
+    def test_a_link_somebody_left_in_the_shared_temporary_folder_is_not_followed(self):
+        (self.root / "theirs").mkdir()
+        with mock.patch.object(pw.tempfile, "gettempdir", return_value=str(self.root)):
+            for target in ("theirs", "nowhere"):
+                link = self.root / f"pw-{os.getuid()}"
+                link.symlink_to(self.root / target)
+                with self.subTest(target=target), self.assertRaisesRegex(pw.PwError, "PW_OUTPUT_DIR"):
+                    pw.prepared_screenshot(["screenshot"], "test", {})
+                link.unlink()
 
     def test_upstream_output_goes_to_a_private_folder_not_the_working_one(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -478,6 +545,36 @@ class ConfigurationTests(unittest.TestCase):
             with self.assertRaises(pw.PwError):
                 pw._read_token(invalid)
 
+    def test_doctor_gives_recovery_steps_for_a_damaged_token_without_blame_for_chrome(self):
+        for damaged in (b"PLAYWRIGHT_MCP_EXTENSION_TOKEN=secret-token-value\n", b"",
+                        b"secret-token-value", b"PLAYWRIGHT_MCP_EXT", b"\xff\xfesecret-token-value"):
+            with self.subTest(damaged=damaged):
+                self.doctor_finds_a_damaged_token(damaged)
+
+    def doctor_finds_a_damaged_token(self, damaged: bytes):
+        with tempfile.TemporaryDirectory() as directory:
+            token_file = Path(directory) / "chrome.env"
+            token_file.write_bytes(damaged)
+            source = {"PWTEST_SOCKETS_DIR": directory}
+            with (
+                mock.patch.object(pw, "_cli_base", side_effect=pw.PwError("Playwright CLI is not installed yet.")),
+                mock.patch.object(pw, "chrome_token_file", return_value=token_file),
+                mock.patch.object(pw.system, "chrome", return_value=sys.executable),
+                mock.patch.object(pw, "_load_pillow", side_effect=pw.PwError("Pillow not installed")),
+                mock.patch.object(pw.setup, "private_python", return_value=Path(sys.executable)),
+                mock.patch.object(pw.setup, "has_pillow", return_value=False),
+                contextlib.redirect_stdout(io.StringIO()) as out,
+            ):
+                code = pw.doctor(["--json"], "recover", source)
+
+            output = out.getvalue()
+            report = json.loads(output)
+            self.assertEqual(code, 1)
+            self.assertEqual(report["extensionToken"], "invalid")
+            self.assertTrue(any("pw pair" in error and "pw unpair" in error for error in report["errors"]))
+            self.assertFalse(any("Google Chrome is missing" in error for error in report["errors"]))
+            self.assertNotIn("secret-token-value", output)
+
     def test_output_redacts_extension_tokens(self):
         token = "a" * 43
         text = f"https://example.test/connect?token={token}&client=x"
@@ -557,7 +654,7 @@ class InteractionTests(unittest.TestCase):
         self.assertEqual(output.getvalue(), "Replaced text and submitted.\n")
         generated = run.call_args.args[0]
         self.assertIn("element.clear()", generated)
-        self.assertIn("target did not clear before replacement", generated)
+        self.assertIn("target did not clear before replacement; try `pw fill`", generated)
         self.assertIn("keyboard.type", generated)
         self.assertIn("keyboard.press('Enter')", generated)
         self.assertIn("target is not text-editable", generated)
@@ -568,6 +665,107 @@ class InteractionTests(unittest.TestCase):
             generated.index("element.clear()"),
             generated.index("keyboard.type"),
         )
+
+    def _replace(self, args):
+        result = subprocess.CompletedProcess(
+            [], 0, '{"status":"replaced","submitted":false}', ""
+        )
+        with (
+            mock.patch.object(pw, "_run_generated_code", return_value=result) as run,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            code = pw.replace(args, "test", {})
+        return code, output.getvalue(), run.call_args.args[0]
+
+    def test_replace_types_text_that_starts_with_a_minus(self):
+        for text in ("-draft", "-5%", "--foo", "-1", "- item"):
+            with self.subTest(text=text):
+                code, _, generated = self._replace(["f1e3", text])
+                self.assertEqual(code, 0)
+                self.assertIn(f'"text":{json.dumps(text)}', generated)
+
+    def test_replace_options_work_around_the_text_and_after_separator(self):
+        for args, text, submitted, as_json in (
+            (["--submit", "f1e3", "-draft"], "-draft", True, False),
+            (["f1e3", "--submit", "-draft"], "-draft", True, False),
+            (["f1e3", "-draft", "--submit"], "-draft", True, False),
+            (["f1e3", "-draft", "--json"], "-draft", False, True),
+            (["f1e3", "-5%", "--submit", "--json"], "-5%", True, True),
+            (["f1e3", "--", "--submit"], "--submit", False, False),
+            (["--json", "f1e3", "--", "-draft"], "-draft", False, True),
+        ):
+            with self.subTest(args=args):
+                code, output, generated = self._replace(args)
+                self.assertEqual(code, 0)
+                self.assertIn(f'"text":{json.dumps(text)}', generated)
+                self.assertIn(f'"submit":{"true" if submitted else "false"}', generated)
+                if as_json:
+                    self.assertEqual(json.loads(output), {"status": "replaced", "submitted": False})
+                else:
+                    self.assertEqual(
+                        output, "Replaced text and submitted.\n" if submitted else "Replaced text.\n"
+                    )
+
+    def test_replace_help_works_before_between_and_after_the_text(self):
+        for args in (
+            ["--help"], ["-h"], ["f1e3", "--help"], ["f1e3", "-h"],
+            ["f1e3", "--help", "hello"], ["f1e3", "hello", "--help"], ["--submit", "f1e3", "-h"],
+            ["f1e3", "-draft", "--help"], ["f1e3", "-draft", "-h"],
+        ):
+            with self.subTest(args=args), \
+                    mock.patch.object(pw, "_run_generated_code") as run, \
+                    contextlib.redirect_stdout(io.StringIO()) as output, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    pw.replace(args, "test", {})
+            self.assertEqual(stopped.exception.code, 0)
+            self.assertIn("pw replace", output.getvalue())
+            run.assert_not_called()
+
+    def test_replace_refuses_missing_text_and_unknown_arguments(self):
+        for args in (
+            ["f1e3"], ["f1e3", "--submit"], ["--bogus", "f1e3", "hello"], ["f1e3", "hello", "extra"],
+        ):
+            with self.subTest(args=args), \
+                    mock.patch.object(pw, "_run_generated_code") as run, \
+                    contextlib.redirect_stderr(io.StringIO()) as errors:
+                with self.assertRaises(SystemExit) as stopped:
+                    pw.replace(args, "test", {})
+            self.assertEqual(stopped.exception.code, 2)
+            self.assertIn("error:", errors.getvalue())
+            run.assert_not_called()
+
+    def test_main_does_not_treat_text_after_separator_as_help(self):
+        result = subprocess.CompletedProcess(
+            [], 0, '{"status":"replaced","submitted":false}', ""
+        )
+        for argv, text in (
+            (["--session=test", "replace", "e7", "-draft"], "-draft"),
+            (["--session=test", "replace", "e7", "--", "--help"], "--help"),
+            (["--session=test", "replace", "e7", "--", "--session=other"], "--session=other"),
+        ):
+            with self.subTest(argv=argv), \
+                    mock.patch.object(pw, "prepared_environment", side_effect=dict), \
+                    mock.patch.object(pw, "_refuse_sandbox"), \
+                    mock.patch.object(pw, "_turn", return_value=contextlib.nullcontext()), \
+                    mock.patch.object(pw, "_run_generated_code", return_value=result) as run, \
+                    contextlib.redirect_stdout(io.StringIO()) as output:
+                code = pw._main(argv)
+            self.assertEqual(code, 0)
+            self.assertEqual(output.getvalue(), "Replaced text.\n")
+            self.assertIn(f'"text":{json.dumps(text)}', run.call_args.args[0])
+
+    def test_main_shows_replace_help_after_minus_prefixed_text(self):
+        for args in (["replace", "e7", "-draft", "--help"], ["replace", "e7", "-draft", "-h"]):
+            with self.subTest(args=args), \
+                    mock.patch.object(pw, "prepared_environment", side_effect=AssertionError("must not start")), \
+                    mock.patch.object(pw, "_run_generated_code", side_effect=AssertionError("must not start")), \
+                    contextlib.redirect_stdout(io.StringIO()) as output, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as stopped:
+                    pw._main(args)
+            self.assertEqual(stopped.exception.code, 0)
+            self.assertIn("pw replace", output.getvalue())
 
     def test_generated_code_file_is_private_and_removed(self):
         observed = {}

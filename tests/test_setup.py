@@ -437,7 +437,7 @@ class BrowserTestTests(EmptyHome):
         self.assertNotIn("throw err", err)
 
     def test_not_permitted_means_leave_the_sandbox(self):
-        crash = "node:fs:1\n  throw err;\n\nError: EPERM: operation not permitted, lstat 'C:\\Users\\somebody\\AppData'\n"
+        crash = "node:fs:1\n  throw err;\n\nError: EPERM: operation not permitted, lstat 'C:\\Users\\x\\AppData'\n"
         with mock.patch.object(pw.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, "", crash)):
             self.assertIn("outside the sandbox", self.run_pw("doctor")[2])
             with self.assertRaisesRegex(setup.SetupProblem, "EPERM.*\n.*outside the sandbox"):
@@ -579,6 +579,19 @@ class InstallExtensionTests(EmptyHome):
             self.assertEqual(pw.main(["pair", "--install"]), 124)
         self.assertEqual(err.getvalue(), "", "a wait that runs out is not a failure to diagnose")
 
+    def test_dia_install_timeout_does_not_claim_saved(self):
+        code, out, _ = self.pair(["7", "7"], [False], "--dia", "--timeout", "1s")
+        self.assertEqual(code, 124)
+        self.assertNotIn("Saved in", out)
+        self.assertFalse((pw.chrome_token_file().with_name("dia.env")).exists())
+
+    def test_dia_install_success_prints_saved(self):
+        code, out, _ = self.pair(["7"], [True], "--dia")
+        self.assertEqual(code, 0)
+        dia_file = pw.chrome_token_file().with_name("dia.env")
+        self.assertIn(f"Saved in {dia_file}", out)
+        self.assertEqual(pw._read_token(dia_file), TOKEN)
+
 
 class VideoTests(EmptyHome):
     def stop(self, stdout: str):
@@ -608,6 +621,27 @@ class VideoTests(EmptyHome):
 
     def test_other_commands_are_left_alone(self):
         self.assertIsNone(pw.stop_video(["video-start"], "one", {}))
+
+    def test_a_recording_does_not_replace_an_older_one(self):
+        old = self.home / "Demo (1).webm"
+        old.write_bytes(b"old")
+        for args in ([str(old)], ["--size", "800x600", str(old)], [str(old), "--size=800x600"], ["--json", str(old)]):
+            with self.subTest(args=args), mock.patch.object(pw, "_session_is_open", return_value=False), \
+                    mock.patch.object(pw, "run_visible") as start:
+                code, _, err = self.run_pw("--session=one", "video", "start", *args)
+                self.assertEqual(code, 2)
+                self.assertIn(f"Refusing to overwrite existing video: {old.resolve()}", err)
+                start.assert_not_called()
+        self.assertEqual(old.read_bytes(), b"old")
+
+    def test_a_recording_does_not_replace_the_numbered_ones_of_other_tabs(self):
+        (self.home / "demo-2.webm").write_bytes(b"old")
+        with self.assertRaisesRegex(pw.PwError, "other tabs.*demo-2.webm exists"):
+            pw.refuse_existing_video(["video-start", str(self.home / "demo.webm")])
+        for args in ([], ["--size", "800x600"], [str(self.home / "demo-2.mp4")], [str(self.home / "dem.webm")],
+                     [str(self.home / "new folder/demo.webm")]):
+            with self.subTest(args=args):
+                pw.refuse_existing_video(["video-start", *args])
 
 
 if __name__ == "__main__":
