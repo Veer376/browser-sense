@@ -488,11 +488,15 @@ class ConfigurationTests(unittest.TestCase):
                 pw._read_token(invalid)
 
     def test_doctor_gives_recovery_steps_for_a_damaged_token_without_blame_for_chrome(self):
+        for damaged in (b"PLAYWRIGHT_MCP_EXTENSION_TOKEN=secret-token-value\n", b"",
+                        b"secret-token-value", b"PLAYWRIGHT_MCP_EXT", b"\xff\xfesecret-token-value"):
+            with self.subTest(damaged=damaged):
+                self.doctor_finds_a_damaged_token(damaged)
+
+    def doctor_finds_a_damaged_token(self, damaged: bytes):
         with tempfile.TemporaryDirectory() as directory:
             token_file = Path(directory) / "chrome.env"
-            token_file.write_text(
-                "PLAYWRIGHT_MCP_EXTENSION_TOKEN=secret-token-value\n", encoding="utf-8"
-            )
+            token_file.write_bytes(damaged)
             source = {"PWTEST_SOCKETS_DIR": directory}
             with (
                 mock.patch.object(pw, "_cli_base", side_effect=pw.PwError("Playwright CLI is not installed yet.")),

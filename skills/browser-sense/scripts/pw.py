@@ -69,6 +69,16 @@ class PwError(RuntimeError):
     pass
 
 
+class InvalidTokenFile(PwError):
+    """The saved token is damaged. The message never repeats what is in the file."""
+
+    def __init__(self, path: Path):
+        super().__init__(
+            f"Invalid Playwright extension token file: {path}. "
+            "Run `pw pair` to reconnect Chrome, or `pw unpair` to use a separate browser."
+        )
+
+
 def _eprint(message: str) -> None:
     print(message, file=sys.stderr)
 
@@ -202,6 +212,8 @@ def _read_token(path: Path) -> str:
         raise PwError(
             f"Cannot read Playwright extension token file: {path}: {exc}"
         ) from exc
+    except UnicodeDecodeError:
+        raise InvalidTokenFile(path) from None
     values: list[str] = []
     for raw_line in lines:
         line = raw_line.strip()
@@ -211,15 +223,10 @@ def _read_token(path: Path) -> str:
             line = line[7:].lstrip()
         key, separator, value = line.partition("=")
         if separator != "=" or key != "PLAYWRIGHT_MCP_EXTENSION_TOKEN":
-            raise PwError(
-                f"Unexpected content in Playwright extension token file: {path}"
-            )
+            raise InvalidTokenFile(path)
         values.append(value.strip().strip("'\""))
     if len(values) != 1 or not TOKEN_RE.fullmatch(values[0]):
-        raise PwError(
-            f"Invalid Playwright extension token file: {path}. "
-            "Run `pw pair` to reconnect Chrome, or `pw unpair` to use a separate browser."
-        )
+        raise InvalidTokenFile(path)
     return values[0]
 
 
@@ -1430,7 +1437,7 @@ def doctor(raw_args: list[str], session: str, source_env: dict[str, str]) -> int
     except PwError as exc:
         env = dict(source_env)
         errors.append(str(exc))
-        invalid_token_file = str(exc).startswith("Invalid Playwright extension token file:")
+        invalid_token_file = isinstance(exc, InvalidTokenFile)
         try:
             env["PW_BROWSER_MODE"] = browser_mode(env)
         except PwError:
