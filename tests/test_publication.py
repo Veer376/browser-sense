@@ -32,6 +32,12 @@ class PublicationSignatureTests(unittest.TestCase):
         path = "C:" + separator + "Users" + separator + "developer" + separator
         self.assert_detected(path, "developer home path")
 
+    def test_web_addresses_and_short_mentions_are_fine(self):
+        for text in ("https://api.example.com/users/somebody/repos", "tokens start with github_pat_",
+                     "C:" + "\\Users\\<you>\\x", "C:" + "\\Program Files\\x"):
+            with self.subTest(text=text):
+                self.assertEqual(publication.content_issues(text.encode("utf-8")), [])
+
     def test_results_contain_categories_not_credential_values(self):
         token = "github_" + "pat_" + "B" * 40
         findings = publication.content_issues(token.encode("utf-8"))
