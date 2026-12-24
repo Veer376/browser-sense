@@ -7,6 +7,7 @@ import argparse
 import contextlib
 import datetime as dt
 import hashlib
+import io
 import json
 import math
 import os
@@ -647,12 +648,15 @@ def guarded_click(
     index = command_index(args)
     if index is None or args[index] != "click" or "--help" in args or "-h" in args:
         return None
-    parser = argparse.ArgumentParser(add_help=False)
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("target")
     parser.add_argument("button", nargs="?", choices=("left", "right", "middle"))
     parser.add_argument("--modifiers", action="append", default=[])
+    parser.add_argument("--json", action="store_true")
     try:
-        options = parser.parse_args(args[index + 1 :])
+        # Playwright handles unfamiliar arguments and reports its own errors.
+        with contextlib.redirect_stderr(io.StringIO()):
+            options = parser.parse_args(args[index + 1 :])
     except SystemExit:
         return None
 
@@ -682,7 +686,7 @@ def guarded_click(
     except json.JSONDecodeError:
         _emit_result(fallback, env)
         return fallback.returncode
-    if "--json" in args[:index]:
+    if options.json or "--json" in args[:index]:
         print(json.dumps(payload))
     else:
         point = payload.get("point", {})

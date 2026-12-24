@@ -663,6 +663,48 @@ class InteractionTests(unittest.TestCase):
         self.assertIn("frame.frameElement()", generated)
         self.assertIn("target frame is covered", generated)
 
+    def test_guarded_click_accepts_trailing_json_without_printing_usage(self):
+        args = ["click", "e12", "--json"]
+        result = subprocess.CompletedProcess([], 0, '{"status":"clicked"}\n', "")
+        with (
+            mock.patch.object(pw, "run_upstream", return_value=result) as run,
+            contextlib.redirect_stdout(io.StringIO()) as output,
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+        ):
+            code = pw.guarded_click(args, "test", {})
+        self.assertEqual(errors.getvalue(), "")
+        self.assertEqual(code, 0)
+        self.assertEqual(output.getvalue(), result.stdout)
+        run.assert_called_once_with(args, "test", {}, capture=True)
+
+    def test_guarded_click_returns_json_for_fallback_with_either_flag_position(self):
+        initial = subprocess.CompletedProcess(
+            [], 1, "", "TimeoutError: waiting for element to be visible, enabled and stable"
+        )
+        fallback = subprocess.CompletedProcess([], 0, '{"method":"center-point-fallback"}', "")
+        for args in (["--json", "click", "e12"], ["click", "e12", "--json"]):
+            with (
+                self.subTest(args=args),
+                mock.patch.object(pw, "run_upstream", return_value=initial),
+                mock.patch.object(pw, "_run_generated_code", return_value=fallback),
+                contextlib.redirect_stdout(io.StringIO()) as output,
+                contextlib.redirect_stderr(io.StringIO()) as errors,
+            ):
+                self.assertEqual(pw.guarded_click(args, "test", {}), 0)
+                self.assertEqual(errors.getvalue(), "")
+                self.assertEqual(json.loads(output.getvalue()), json.loads(fallback.stdout))
+
+    def test_guarded_click_silently_defers_unknown_options_to_playwright(self):
+        result = subprocess.CompletedProcess([], 0, "", "")
+        with (
+            mock.patch.object(pw, "run_upstream", return_value=result) as run,
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+        ):
+            self.assertIsNone(pw.guarded_click(["click", "e12", "--unknown"], "test", {}))
+            self.assertIsNone(pw.guarded_click(["click", "e12", "--mod=Shift"], "test", {}))
+        self.assertEqual(errors.getvalue(), "")
+        run.assert_not_called()
+
     def test_guarded_click_does_not_fallback_for_other_failures(self):
         failure = subprocess.CompletedProcess([], 1, "", "target not found")
         with (
