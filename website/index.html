@@ -60,12 +60,13 @@
   .film { border-radius: 18px; border: 1px solid var(--line); width: 100%; background: #fff; }
   figcaption { margin-top: 14px; font-size: 15px; color: var(--soft); }
 
-  .dark { background: #111214; color: #f5f5f3; }
+  .dark { --ring: var(--day); background: #111214; color: #f5f5f3; }
   .dark figcaption { color: #a6a8ae; }
   .dark .film { border-color: transparent; }
   .film.tall { display: none; }
   .launch { position: relative; }
   .launch .button { position: absolute; top: 16px; right: 16px; min-height: 44px; padding: 0 18px; gap: 8px; background: #fff; color: #111214; font-size: 15px; }
+  .launch .button:focus-visible { --ring: var(--day); box-shadow: 0 0 0 9px #111214; } /* the film below it can be light or dark */
   .launch .button[hidden] { display: none; }
   .sheet { display: block; border-radius: 14px; background: #fff; padding: 14px 10px 0; }
   .sheet img { width: 100%; }
@@ -78,16 +79,14 @@
   .track i { position: absolute; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: currentColor; translate: -1.5px; }
   .track .woke { width: auto; right: 0; top: 0; bottom: 0; left: 95%; translate: none; border-radius: 0; background: var(--day); }
 
-  .setup { background: var(--day); color: #111214; }
+  .setup { --ring: #111214; background: var(--day); color: #111214; }
   .setup .wrap { display: grid; gap: 36px; }
-  .prompt { border-radius: 20px; background: #111214; color: #fff; padding: clamp(20px, 3vw, 36px); display: grid; gap: 24px; justify-items: start; }
+  .prompt { --ring: var(--day); border-radius: 20px; background: #111214; color: #fff; padding: clamp(20px, 3vw, 36px); display: grid; gap: 24px; justify-items: start; }
   .prompt pre { margin: 0; width: 100%; font: 400 clamp(14px, 1.35vw, 17px)/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .prompt .button { background: #fff; color: #111214; }
   .next { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(24px, 4vw, 56px); }
   .next li { display: grid; gap: 4px; align-content: start; }
   .next b, dt { font-weight: 600; font-size: 19px; }
-  .setup :focus-visible { outline-color: #111214; }
-  .prompt :focus-visible { outline-color: var(--day); }
 
   dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(32px, 6vw, 96px); margin-top: 44px; }
   dl div { display: grid; gap: 6px; align-content: start; }

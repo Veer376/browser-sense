@@ -7,6 +7,7 @@
   --soft: light-dark(#5b5d63, #a6a8ae);
   --field: light-dark(#f4f4f2, #191a1e);
   --line: light-dark(#e2e2de, #2c2d32);
+  --ring: light-dark(#111214, #ffd95a); /* around what has the focus: every surface sets one that shows on it */
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -26,7 +27,7 @@ h2 { font-size: clamp(32px, 4.2vw, 52px); }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 img, video { display: block; max-width: 100%; height: auto; }
 code { font-family: var(--mono); font-size: 0.86em; }
-:focus-visible { outline: 3px solid var(--day); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; border-radius: 6px; }
 
 .wrap { width: min(1180px, 100% - 2 * max(20px, 4vw)); margin-inline: auto; }
 .button {
@@ -37,13 +38,13 @@ code { font-family: var(--mono); font-size: 0.86em; }
 .button:active { transform: translateY(1px); }
 
 /* Night until something happens. Then it is day. */
-.sky { position: relative; isolation: isolate; background: var(--night); color: #f7f7f5; overflow: clip; transition: color 0.3s 0.12s; }
+.sky { --ring: var(--day); position: relative; isolation: isolate; background: var(--night); color: #f7f7f5; overflow: clip; transition: color 0.3s 0.12s; }
 .sky::before {
   content: ""; position: absolute; inset: 0; z-index: -1; background: var(--day);
   clip-path: circle(0 at var(--from-x, 70%) var(--from-y, 60%));
   transition: clip-path 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
-.sky[data-state="day"] { color: #111214; }
+.sky[data-state="day"] { --ring: #111214; color: #111214; }
 .sky[data-state="day"]::before { clip-path: circle(160% at var(--from-x, 70%) var(--from-y, 60%)); }
 .sky .button { background: #fff; color: #111214; transition: background 0.3s 0.12s, color 0.3s 0.12s; }
 .sky[data-state="day"] .button { background: #111214; color: #fff; }
@@ -63,13 +64,13 @@ code { font-family: var(--mono); font-size: 0.86em; }
 .thread li.agent { justify-self: start; border-radius: 22px 22px 22px 6px; background: #111214; color: #fff; }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
 
-.say { display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: #fff; color: #111214; }
+.say { --ring: #111214; display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: #fff; color: #111214; }
 .say input {
   flex: 1; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none;
   color: inherit; font: inherit; caret-color: #111214;
 }
 .say input::placeholder { color: #6a6c72; opacity: 1; }
-.say input:focus-visible { outline: none; }
+.say input:focus-visible { outline-offset: 0; }
 .say button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #111214 !important; color: #fff !important; font: inherit; font-weight: 600; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -147,6 +147,54 @@ class FirstRunE2E(unittest.TestCase):
         self.pw("eval", person)
         self.assertEqual(json.loads(self.pw("listen", "next", "hello", "--timeout", "20s"))["key"], "you-3")
 
+    def test_the_website_shows_what_has_the_focus(self):
+        site = self.serve(ROOT / "website")
+        self.open("open", "about:blank")
+        script = self.root / "focus.js"
+        script.write_text("""async page => {
+          const faint = [];
+          await page.route(url => url.hostname !== '127.0.0.1', route => route.abort());
+          for (const path of ['/', '/hello/', '/setup/', '/setup/#chrome', '/demo/', '/harbor/', '/guides/manual-login-and-resume/'])
+            for (const colorScheme of ['light', 'dark'])
+              for (const state of ['night', 'day']) {
+                await page.goto('about:blank');
+                await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });
+                await page.goto('SITE' + path);
+                await page.keyboard.press('Tab');  // from here on the browser shows rings
+                const found = await page.evaluate(state => {
+                  const sky = document.getElementById('sky');
+                  if (sky) sky.dataset.state = state;
+                  const light = color => {
+                    const [r, g, b] = color.match(/[\\d.]+/g).map(part => part / 255)
+                      .map(part => part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4);
+                    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                  };
+                  const behind = element => {
+                    if (element === sky && state === 'day') return getComputedStyle(sky, '::before').backgroundColor;
+                    const color = getComputedStyle(element).backgroundColor;
+                    if (!color.startsWith('rgba')) return color;
+                    return element.parentElement ? behind(element.parentElement) : 'rgb(255, 255, 255)';
+                  };
+                  const seen = [...document.querySelectorAll('a, button, input, pre[tabindex]')]
+                    .filter(element => !element.disabled && element.checkVisibility());
+                  const faint = [];
+                  for (const element of seen) {
+                    element.focus();
+                    const { outlineStyle, outlineColor, boxShadow } = getComputedStyle(element);
+                    const around = boxShadow === 'none' ? behind(element.parentElement) : boxShadow.split(')')[0] + ')';
+                    const [low, high] = [light(outlineColor), light(around)].sort((a, b) => a - b);
+                    const contrast = outlineStyle === 'none' ? 0 : (high + 0.05) / (low + 0.05);
+                    if (contrast < 3) faint.push(`${element.id || element.textContent.trim()}: ${contrast.toFixed(2)} on ${around}`);
+                  }
+                  return [seen.length, faint];
+                }, state);
+                if (!found[0]) faint.push(`${path} has nothing to focus`);
+                faint.push(...found[1].map(line => `${path} ${colorScheme} ${state} ${line}`));
+              }
+          return faint.length ? faint.join('; ') : 'every ring shows';
+        }""".replace("SITE", site), encoding="utf-8")
+        self.assertIn("every ring shows", self.pw("--raw", "run-code", f"--filename={script}"))
+
     def test_two_conversations_cannot_touch_each_other(self):
         page = self.serve(ROOT / "tests/fixtures") + "/listen-chat.html"
         one, two = {"CLAUDE_CODE_SESSION_ID": "one"}, {"CLAUDE_CODE_SESSION_ID": "two"}
