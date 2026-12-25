@@ -354,9 +354,12 @@ Keep it short: show me only its step cards, one at a time.</pre>
     thread.replaceChildren(say('you', text));
   });
 
+  const copyTimers = new WeakMap();
+
   for (const button of document.querySelectorAll('[data-copy]')) {
+    const label = button.textContent;
     button.addEventListener('click', async () => {
-      const label = button.textContent;
+      clearTimeout(copyTimers.get(button));
       try {
         await navigator.clipboard.writeText(el('prompt').textContent);
         button.textContent = 'Copied. Now paste it into your agent';
@@ -364,7 +367,11 @@ Keep it short: show me only its step cards, one at a time.</pre>
         getSelection().selectAllChildren(el('prompt'));
         button.textContent = 'Selected. Now copy it';
       }
-      setTimeout(() => { button.textContent = label; }, 4000);
+      const timer = setTimeout(() => {
+        button.textContent = label;
+        copyTimers.delete(button);
+      }, 4000);
+      copyTimers.set(button, timer);
     });
   }
 
