@@ -601,6 +601,24 @@ class VideoTests(EmptyHome):
             code = pw.stop_video(["video-stop"], "one", {})
         return code, out.getvalue()
 
+    def test_quoted_home_path_is_expanded_before_recording(self):
+        video = self.home / "Demo (1).webm"
+        result = subprocess.CompletedProcess([], 0, "", "")
+        with mock.patch.object(pw, "_session_is_open", return_value=False), \
+                mock.patch.object(pw, "run_visible", return_value=result) as start:
+            code, _, err = self.run_pw("--session=one", "video", "start", "--size", "800x600", "~/Demo (1).webm")
+            self.assertEqual(code, 0, err)
+            self.assertEqual(start.call_args.args[0][-3:], ["--size", "800x600", str(video)])
+        video.write_bytes(b"video")
+        self.assertEqual(self.stop("- [Video](~/Demo (1).webm)\n"), (0, f"Video: {video}\n"))
+
+    def test_quoted_home_path_protects_existing_recordings(self):
+        video = self.home / "demo.webm"
+        video.write_bytes(b"old")
+        with self.assertRaisesRegex(pw.PwError, "Refusing to overwrite existing video"):
+            pw.refuse_existing_video(["video-start", "~/demo.webm"])
+        self.assertEqual(video.read_bytes(), b"old")
+
     def test_stop_prints_the_real_path(self):
         video = self.home / "demo.webm"
         video.write_bytes(b"video")

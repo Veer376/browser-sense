@@ -1080,15 +1080,20 @@ def prepared_screenshot(
 
 
 def refuse_existing_video(args: list[str]) -> None:
-    """Upstream replaces the file. Every further tab gets a file too: `demo-1.webm`, `demo-2.webm`."""
+    """Expand the recording path in place and protect existing files, including other tabs."""
     index = command_index(args)
     if index is None or args[index] != "video-start":
         return
-    rest = args[index + 1 :]
-    names = [arg for before, arg in zip(["", *rest], rest) if not arg.startswith("-") and before != "--size"]
-    if not names:
+    for pos in range(index + 1, len(args)):
+        if not args[pos].startswith("-") and args[pos - 1] != "--size":
+            break
+    else:
         return
-    path = Path(names[0]).resolve()
+    path = Path(args[pos])
+    if path.parts and path.parts[0] == "~":
+        path = path.expanduser()
+        args[pos] = str(path)
+    path = path.resolve()
     if path.exists():
         raise PwError(f"Refusing to overwrite existing video: {path}. Choose another name.")
     numbered = re.compile(re.escape(path.stem) + r"-\d+" + re.escape(path.suffix), re.I)
