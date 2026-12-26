@@ -7,6 +7,7 @@ headless browser session, and serves local fixtures from 127.0.0.1.
 
 from __future__ import annotations
 
+import datetime as dt
 import functools
 import json
 import os
@@ -263,6 +264,125 @@ class ListenE2E(unittest.TestCase):
         self.start("#messages", "--name", "path", "--on", "added", "--match", "/home/news", "--debounce", "0")
         self.page("() => window.incoming('Read /HOME/NEWS today')")
         self.assertEqual(self.next("path", timeout="3s")[0], 0)
+
+    # -- --stays -----------------------------------------------------------
+    # The page itself plays each story with timers and writes down when it did what. So a slow computer
+    # makes these tests slower, but never wrong.
+
+    def play(self, *steps: tuple[int, str, str]) -> None:
+        """Each step: after how many milliseconds, a name for that moment, and what the page does then."""
+        acts = ",".join(f"[{after}, {json.dumps(name)}, () => {{ {act} }}]" for after, name, act in steps)
+        self.page(f"() => {{ window.when = {{}}; for (const [after, name, act] of [{acts}]) "
+                  "setTimeout(() => { act(); when[name] = Date.now(); }, after); return true; }")
+
+    def waited(self, event: dict, name: str) -> float:
+        """How many seconds after that moment the listener spoke up."""
+        spoke = dt.datetime.fromisoformat(event["at"].replace("Z", "+00:00")).timestamp()
+        return spoke - json.loads(self.ok("--raw", "eval", f"() => when[{json.dumps(name)}]")) / 1000
+
+    def stays(self, target: str, name: str, *args: str, stays: str = "2s") -> None:
+        self.start(target, "--name", name, "--match", "green", "--stays", stays, "--debounce", "0", *args)
+
+    def silent(self, name: str, timeout: str = "3.5s") -> None:
+        code, event = self.next(name, timeout=timeout)
+        self.assertEqual((code, event["status"]), (124, "timeout"), event)
+
+    def test_stays_starts_the_count_again_after_a_break(self):
+        self.stays("#status", "status")
+        self.play((0, "first", "setStatus('green')"), (1200, "red", "setStatus('red')"), (1700, "second", "setStatus('green')"))
+        code, event = self.next("status")
+        self.assertEqual((code, event["kind"], event["text"], event["count"]), (0, "text", "green", 1))
+        self.assertGreaterEqual(self.waited(event, "second"), 1.99)
+        self.assertLess(event["since"], event["at"])
+        self.silent("status")  # it is still green, and that was said already
+        self.play((0, "red", "setStatus('red')"), (300, "third", "setStatus('green')"))
+        code, event = self.next("status")
+        self.assertEqual((code, event["text"]), (0, "green"))
+        self.assertGreaterEqual(self.waited(event, "third"), 1.99)
+
+    def test_stays_is_not_disturbed_by_what_happens_around_it(self):
+        self.page("""() => { document.body.insertAdjacentHTML('beforeend',
+            '<div id=ticks><b>red</b> <i></i></div><div id=redrawn></div><div id=swapped><b>red</b></div>'); return true; }""")
+        for name in ("ticks", "redrawn", "swapped"):
+            self.stays(f"#{name}", name)
+        self.play((0, "green", """
+            let n = 0;
+            ticks.firstElementChild.textContent = document.querySelector('#swapped b').textContent = 'green';
+            setInterval(() => {
+              n += 1;
+              ticks.lastElementChild.textContent = `checked ${n} times`;
+              redrawn.innerHTML = `<p><b>green</b> <i>checked ${n} times</i></p>`;
+              document.getElementById('swapped').outerHTML = '<div id=swapped><b>green</b></div>';
+            }, 150)"""))
+        for name in ("ticks", "redrawn", "swapped"):
+            code, event = self.next(name)
+            self.assertEqual(code, 0, (name, event))
+            self.assertTrue(event["text"].startswith("green"), event)
+            self.assertGreaterEqual(self.waited(event, "green"), 1.99, name)
+
+    def test_stays_says_nothing_about_what_is_gone(self):
+        self.page("""() => { document.body.insertAdjacentHTML('beforeend',
+            '<div id=emptied></div><div id=turned></div><div id=hiddenbox><b>red</b></div>'); return true; }""")
+        for name in ("emptied", "turned", "hiddenbox"):
+            self.stays(f"#{name}", name)
+        self.play(
+            (0, "green", "emptied.innerHTML = turned.innerHTML = '<b>green</b>'; hiddenbox.firstElementChild.textContent = 'green'"),
+            (900, "gone", """emptied.firstElementChild.remove();
+                turned.outerHTML = '<div id=turned><b>red</b></div>';
+                hiddenbox.remove()"""))
+        time.sleep(4)
+        for name in ("emptied", "turned"):
+            self.silent(name, "1s")
+        code, event = self.next("hiddenbox", timeout="1s")
+        self.assertNotEqual(event["status"], "event", event)
+
+    def test_stays_counts_for_each_place_by_itself(self):
+        self.page("""() => { document.body.insertAdjacentHTML('beforeend',
+            '<ul id=builds><li>one: red</li><li>two: red</li><li>three: red</li></ul>'); return true; }""")
+        self.stays("#builds", "builds")
+        self.play((0, "one", "builds.children[0].firstChild.data = 'one: green'; builds.children[2].firstChild.data = 'three: green'"),
+                  (900, "three", "builds.children[2].firstChild.data = 'three: red'"),
+                  (1500, "two", "builds.children[1].firstChild.data = 'two: green'"))
+        code, event = self.next("builds")
+        self.assertEqual((code, event["text"]), (0, "one: green"), event)
+        self.assertGreaterEqual(self.waited(event, "one"), 1.99)
+        code, event = self.next("builds")
+        self.assertEqual((code, event["text"]), (0, "two: green"), event)
+        self.assertGreaterEqual(self.waited(event, "two"), 1.99)
+        self.silent("builds")
+
+    def test_stays_follows_rows_and_attributes(self):
+        self.page("""() => { document.body.insertAdjacentHTML('beforeend',
+            '<ul id=jobs><li data-id=a>a <b>red</b></li><li data-id=b>b <b>red</b></li></ul><div id=away><b>red</b></div>'); return true; }""")
+        self.stays("#jobs", "jobs", "--key", "data-id")
+        self.stays("#status", "state", "--on", "attr", "--attributes", "data-state")
+        self.stays("#away", "away")
+        self.play(
+            (0, "start", """jobs.children[0].lastChild.textContent = jobs.children[1].lastChild.textContent = 'green';
+                setState('green'); away.firstChild.textContent = 'green'"""),
+            (600, "gone", "window.row = jobs.children[0]; row.remove(); window.box = document.getElementById('away'); box.remove()"),
+            (1000, "back", "jobs.append(row.cloneNode(true)); document.body.append(box.cloneNode(true)); setState('green')"))
+        code, event = self.next("jobs")
+        self.assertEqual((code, event["key"]), (0, "b"), event)
+        self.assertGreaterEqual(self.waited(event, "start"), 1.99)
+        code, event = self.next("jobs")
+        self.assertEqual((code, event["key"]), (0, "a"), event)
+        self.assertGreaterEqual(self.waited(event, "back"), 1.99)
+        code, event = self.next("state")
+        self.assertEqual((code, event["attr"], event["after"]), (0, "data-state", "green"), event)
+        self.assertGreaterEqual(self.waited(event, "start"), 1.99)
+        code, event = self.next("away")
+        self.assertEqual((code, event["text"]), (0, "green"), event)
+        self.assertGreaterEqual(self.waited(event, "back"), 1.99)
+
+    def test_stays_also_tells_what_the_agent_did_itself(self):
+        """Its own click is no news at once. That the page stayed that way is."""
+        self.page("""() => { document.body.insertAdjacentHTML('beforeend', '<button id=deploy>Deploy</button>');
+            deploy.onclick = () => setStatus('green'); return true; }""")
+        self.stays("#status", "status", stays="400ms")
+        self.ok("click", "#deploy")
+        code, event = self.next("status")
+        self.assertEqual((code, event["text"]), (0, "green"), event)
 
     def test_text_changes_report_before(self):
         self.start("#status", "--name", "status", "--on", "text", "--debounce", "0")

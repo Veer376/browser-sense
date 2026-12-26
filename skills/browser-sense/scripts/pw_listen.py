@@ -172,6 +172,9 @@ def parser() -> argparse.ArgumentParser:
     start.add_argument("--on", type=_kinds, default=_kinds(DEFAULT_ON), metavar="KINDS",
                        help="added,removed,text,attr or any (default: added,text)")
     start.add_argument("--match", help="keep only changes whose text contains this (or /regex/flags)")
+    start.add_argument("--stays", type=_duration, metavar="TIME",
+                       help="with --match: wake only after the text stays matching for this long "
+                            "without a break; a change that stops matching starts the count again")
     start.add_argument("--attributes", type=_csv, metavar="NAMES",
                        help="with --on attr: only these attribute names")
     start.add_argument("--debounce", type=_debounce, default=0.5, metavar="TIME",
@@ -372,6 +375,7 @@ INSTALL_JS = r"""
     const on = new Set(cfg.on);
     const options = { subtree: true, childList: on.has('added') || on.has('removed') || on.has('text') };
     if (on.has('text')) { options.characterData = true; options.characterDataOldValue = true; }
+    if (cfg.staysMs) options.childList = options.characterData = true;  // to see when it ends
     if (on.has('attr')) {
       options.attributes = true;
       options.attributeOldValue = true;
@@ -420,9 +424,7 @@ INSTALL_JS = r"""
     const lastText = new WeakMap();
     let shadowRoots = new WeakSet();
     let shadowCount = 0;
-    const push = item => {
-      const subject = item.kind === 'attr' ? (item.after == null ? '' : item.after) : item.text;
-      if (matcher && !matcher(subject)) return null;
+    const enqueue = item => {
       item.seq = ++listener.seq;
       item.at = Date.now();
       listener.queue.push(item);
@@ -433,6 +435,84 @@ INSTALL_JS = r"""
         listener.dropped += 1;
       }
       return item;
+    };
+    // --stays: a match is held back here until its place in the page has matched for that long.
+    // Every place counts by itself, so a clock next to it or another row changes nothing.
+    const held = [];
+    const isFor = (hold, item, el) => hold.el === el && hold.item.attr === item.attr && hold.item.key === item.key;
+    const shows = ({ item, el }) => matcher(item.kind === 'attr' ? clip(el.getAttribute(item.attr) || '') : textOf(el, true));
+    // The way down to `el`, as child numbers: from its row (--key) or from the watched element.
+    const wayTo = (el, item) => {
+      const way = [], start = item.key == null ? listener.node : el.closest(keySel);
+      for (let node = el; node && node !== start; node = parentOf(node)) {
+        way.unshift(node.parentNode ? [...node.parentNode.children].indexOf(node) : 'shadow');
+      }
+      return way;
+    };
+    const follow = (start, way) => way.reduce((node, step) => node && (step === 'shadow' ? node.shadowRoot : node.children[step]), start);
+    // Pages often draw a part again. Then the new element in the same place carries on with the count.
+    const placeNow = ({ el, item, way }, isNew) => {
+      if (item.key != null) {
+        const row = el.isConnected && el.closest(keySel);
+        if (row && row.getAttribute(keyAttr) === item.key) return el;
+        return follow(keyedIn(listener.node).find(other => other.getAttribute(keyAttr) === item.key), way);
+      }
+      if (el.isConnected) return el;
+      const next = isNew && follow(listener.node, way);
+      return next && isNew(next) ? next : null;
+    };
+    // `isNew` says which elements came with the last change, and `isMoved` which ones may have moved in it.
+    listener.review = (isNew, isMoved) => {
+      if (listener.dead) return;
+      const attached = listener.node.isConnected;
+      for (const hold of [...held]) {
+        const el = attached && placeNow(hold, isNew);
+        const double = el && el !== hold.el && held.some(other => isFor(other, hold.item, el));
+        // What the page removed is over. Only a row (--key) and the watched element itself can come back.
+        if (double || (attached && !el && hold.item.key == null)) { held.splice(held.indexOf(hold), 1); continue; }
+        if (el && (el !== hold.el || (isMoved && isMoved(el)))) { hold.el = el; hold.way = wayTo(el, hold.item); }
+        if (!el || !shows(hold)) { hold.since = 0; hold.told = false; continue; }
+        if (!hold.since) hold.since = Date.now();
+        if (hold.told || Date.now() - hold.since < cfg.staysMs) continue;
+        hold.told = true;
+        const now = { since: hold.since, text: textOf(el, true) };
+        if (hold.item.kind === 'attr') now.after = clip(el.getAttribute(hold.item.attr) || '');
+        enqueue(Object.assign({}, hold.item, now));
+      }
+    };
+    // Is the match in `el` only there because of these places inside it?
+    const isOnlyFrom = (places, el) => {
+      const texts = [];
+      const walk = node => {
+        if (node.nodeType === 3) texts.push(node.data);
+        else if (!places.includes(node)) node.childNodes.forEach(walk);
+      };
+      walk(el);
+      return !matcher(norm(texts.join('')));
+    };
+    const holdBack = (item, el) => {
+      if (item.kind === 'removed') return;
+      const known = held.find(other => isFor(other, item, el));
+      if (known) { known.item = item; return; }
+      if (item.kind !== 'attr') {
+        // The same words can be news twice: as their own element, and as the part around it.
+        const counting = held.filter(other => other.since && other.item.kind !== 'attr').map(other => other.el);
+        const inside = counting.filter(other => within(other, new Set([el])));
+        if (inside.length && isOnlyFrom(inside, el)) return;
+        if (counting.some(other => within(el, new Set([other])) && isOnlyFrom([el], other))) return;
+      }
+      held.push({ item, el, since: Date.now(), told: false, way: wayTo(el, item) });
+      if (held.length <= cfg.maxQueue) return;
+      const spare = held.findIndex(other => !other.since || other.told);
+      if (spare < 0) listener.dropped += 1;
+      held.splice(Math.max(spare, 0), 1);
+    };
+    const push = (item, el) => {
+      const subject = item.kind === 'attr' ? (item.after == null ? '' : item.after) : item.text;
+      if (matcher && !matcher(subject)) return null;
+      if (!cfg.staysMs) return enqueue(item);
+      holdBack(item, el);
+      return null;
     };
     const seen = new Set();
     const remember = value => {
@@ -494,6 +574,12 @@ INSTALL_JS = r"""
     };
     const onRecords = records => {
       const added = new Set(), removed = new Set(), changed = new Map(), rekeyed = new Set();
+      if (held.length && listener.node.isConnected) {  // otherwise heal() looks for its replacement first
+        const lists = records.filter(record => record.type === 'childList');
+        const drawn = new Set(lists.flatMap(record => [...record.addedNodes]));
+        const parents = new Set(lists.map(record => record.target));
+        listener.review(node => drawn.has(node) || within(node, drawn), node => within(node, parents));
+      }
       const delta = (el, before, after) => {
         if (!el || el.nodeType !== 1) return;
         const entry = changed.get(el) || { before: '', after: '' };
@@ -522,7 +608,7 @@ INSTALL_JS = r"""
             before: record.oldValue == null ? null : clip(record.oldValue),
             after: after == null ? null : clip(after),
             text: textOf(record.target, true)
-          }, describe(record.target)));
+          }, describe(record.target)), record.target);
         }
       }
       for (const node of added) if (node.isConnected) watchShadows(node);
@@ -575,15 +661,15 @@ INSTALL_JS = r"""
             remember(value);
             const index = position ? position.get(el) : undefined;
             if (index !== undefined && first >= 0 && (cfg.newAt === 'end' ? index < last : index > first)) continue;
-            const item = push(Object.assign({ kind: 'added', key: value, text: textOf(el, true) }, describe(el)));
+            const item = push(Object.assign({ kind: 'added', key: value, text: textOf(el, true) }, describe(el)), el);
             if (item) listener.nodes.set(item.seq, el);
           }
         }
       } else if (on.has('added')) {
-        for (const item of addedTop) if (take(cancelAdded, item.text)) push(Object.assign({ kind: 'added', text: item.text }, describe(item.node)));
+        for (const item of addedTop) if (take(cancelAdded, item.text)) push(Object.assign({ kind: 'added', text: item.text }, describe(item.node)), item.node);
       }
       if (on.has('removed')) {
-        for (const item of removedTop) if (take(cancelRemoved, item.text)) push(Object.assign({ kind: 'removed', text: item.text }, describe(item.node)));
+        for (const item of removedTop) if (take(cancelRemoved, item.text)) push(Object.assign({ kind: 'removed', text: item.text }, describe(item.node)), item.node);
       }
       if (on.has('text')) {
         for (const [el, entry] of changed) {
@@ -599,7 +685,7 @@ INSTALL_JS = r"""
           if (before !== undefined) item.before = before;
           const owner = keySel && el.closest ? el.closest(keySel) : null;
           if (owner) item.key = owner.getAttribute(keyAttr);
-          push(item);
+          push(item, el);
         }
       }
     };
@@ -619,6 +705,7 @@ INSTALL_JS = r"""
       const replacement = resolve();
       if (!replacement) {
         if (cfg.target && !selector) { listener.dead = true; listener.dispose(); return 'lost'; }
+        listener.review();
         return 'waiting';
       }
       const pending = listener.observer.takeRecords();
@@ -631,6 +718,7 @@ INSTALL_JS = r"""
       seed(replacement);
       listener.reattached += 1;
       listener.detachedAt = 0;
+      listener.review(() => true, () => true);
       return 'ok';
     };
     listener.observer = new MutationObserver(onRecords);
@@ -644,7 +732,7 @@ INSTALL_JS = r"""
       });
       listener.guard.observe(document.documentElement, { childList: true, subtree: true });
     }
-    listener.timer = setInterval(() => { try { listener.heal(); } catch (_) {} }, 1000);
+    listener.timer = setInterval(() => { try { listener.heal(); listener.review(); } catch (_) {} }, 1000);
     state.listeners[cfg.name] = listener;
     return {
       replaced: Boolean(previous), target: listener.target, url: location.href,
@@ -665,6 +753,7 @@ PROBE_JS = r"""
     .map(l => {
       let health = 'ok';
       try { if (typeof l.heal === 'function') health = l.heal(); } catch (_) {}
+      try { if (typeof l.review === 'function') l.review(); } catch (_) {}
       // Changes up to the adapter's cursor were delivered; only now drop them.
       const cursor = cursors && cursors[l.name];
       if (cursor && cursor.instance === l.instance) {
@@ -914,6 +1003,8 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
     if options.new_at and not options.key:
         raise ListenError("--new-at only applies with --key.")
     on = list(options.on)
+    if options.stays is not None and on == ["removed"]:
+        raise ListenError("--stays only applies to what is in the page, so --on must include added, text or attr.")
     if options.key:
         if "added" not in on:
             raise ListenError("--key reports new items, so --on must include added.")
@@ -936,6 +1027,8 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
         "newAt": options.new_at,
         "maxKeys": MAX_KEYS,
     }
+    if options.stays is not None:
+        config["staysMs"] = int(options.stays * 1000)
     with bridge.lock():
         reply = _call(bridge, install_code(config))
         if reply.get("status") != "listening":
@@ -956,6 +1049,8 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
             "cursor": 0,
             "dropped_seen": 0,
         }
+        if options.stays is not None:
+            registry[options.name]["stays_ms"] = int(options.stays * 1000)
         save_registry(bridge.root, bridge.session, registry)
     started: dict[str, object] = {
         "status": "listening",
@@ -973,6 +1068,8 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
     if options.key:
         # `known` lets the agent check the attribute exists: 0 on a full list means a wrong --key.
         started.update(key=options.key, new_at=options.new_at, known=int(reply.get("known") or 0))
+    if options.stays is not None:
+        started["stays_ms"] = int(options.stays * 1000)
     _emit(started)
     return EXIT_EVENT
 
@@ -980,6 +1077,8 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
 def _item(raw: dict) -> dict:
     item = {key: raw[key] for key in ITEM_FIELDS if key in raw}
     item["at"] = _iso(raw.get("at"))
+    if raw.get("since"):
+        item["since"] = _iso(raw["since"])
     return item
 
 
@@ -1004,6 +1103,8 @@ def build_event(reply: dict, items: list[dict], skipped_self: int) -> dict:
         "dropped": int(reply.get("dropped") or 0),
         "skipped_self": skipped_self,
     })
+    if first.get("since"):
+        event["since"] = _iso(first["since"])
     if reply.get("reattached"):
         event["reattached"] = int(reply["reattached"])
     if len(items) > 1:
@@ -1048,8 +1149,9 @@ def consume(reply: dict, entry: dict, windows: list[list[int]] | None) -> tuple[
         kept = items
     else:
         windows = windows_on_page(windows, reply.get("hands"))
+        # `since`: with --stays it is news that it stayed that way, also after the agent's own click.
         kept = [item for item in items
-                if item.get("others") or not is_self(float(item.get("at") or 0), windows)]
+                if item.get("others") or item.get("since") or not is_self(float(item.get("at") or 0), windows)]
     dropped_total = int(reply.get("dropped") or 0)
     dropped_new = max(0, dropped_total - int(entry.get("dropped_seen") or 0))
     return kept, len(items) - len(kept), new_cursor, dropped_total, dropped_new
@@ -1213,6 +1315,8 @@ def _list(bridge: Bridge) -> int:
             }
             if entry.get("key"):
                 row.update(key=entry["key"], new_at=entry.get("new_at"))
+            if entry.get("stays_ms") is not None:
+                row["stays_ms"] = entry["stays_ms"]
             if entry.get("lost_reason"):
                 row["lost_reason"] = entry["lost_reason"]
             if item is not None:
@@ -1277,7 +1381,10 @@ def _stop(options: argparse.Namespace, bridge: Bridge) -> int:
 
 
 def main(args: list[str], bridge: Bridge) -> int:
-    options = parser().parse_args([arg for arg in args if arg != "--json"])
+    cli = parser()
+    options = cli.parse_args([arg for arg in args if arg != "--json"])
+    if options.action == "start" and options.stays is not None and not options.match:
+        cli.error("--stays requires --match")
     try:
         if options.action == "start":
             return _start(options, bridge)
