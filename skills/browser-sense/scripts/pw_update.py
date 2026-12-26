@@ -25,7 +25,9 @@ VERSION = "1.0.17"  # the same as in .claude-plugin/plugin.json
 REPOSITORY = "Veer376/browser-sense"
 NEWEST = f"https://github.com/{REPOSITORY}/releases/latest"  # sends you on to the page of that release
 DAY = 24 * 60 * 60
-PATIENCE_SECONDS = 2
+# How long an answer may take. That includes the start of Node.js, which alone can take seconds on a busy computer.
+WHILE_OPENING_SECONDS = 2  # nobody asked, so nobody should wait
+ON_REQUEST_SECONDS = 30
 INSTALL_SECONDS = 300
 # Node.js, because Python on a Mac often comes without the certificates that https needs.
 LOOK = ("fetch(process.argv[1], { method: 'HEAD', redirect: 'manual' })"
@@ -70,11 +72,11 @@ class Question:
                 self.process = subprocess.Popen([node, "-e", LOOK, NEWEST], env=env, stdin=subprocess.DEVNULL,
                                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **system.TEXT)
 
-    def answer(self) -> str | None:
+    def answer(self, seconds: float) -> str | None:
         if not self.process:
             return None
         try:
-            said, _ = self.process.communicate(timeout=PATIENCE_SECONDS)
+            said, _ = self.process.communicate(timeout=seconds)
         except subprocess.TimeoutExpired:
             self.process.kill()
             self.process.communicate()
@@ -100,7 +102,7 @@ def daily(env: dict[str, str]) -> Question | None:
 
 
 def tell(question: Question) -> None:
-    newest = question.answer()
+    newest = question.answer(WHILE_OPENING_SECONDS)
     if not newest or _number(newest) <= _number(VERSION) or newest == _remembered().get("skip"):
         return
     with contextlib.suppress(OSError):
@@ -183,7 +185,7 @@ def update(raw_args: list[str], env: dict[str, str]) -> int:
         return 0
 
     newest = _remembered().get("newest") if options.skip else None
-    newest = newest if isinstance(newest, str) else Question(env).answer()
+    newest = newest if isinstance(newest, str) else Question(env).answer(ON_REQUEST_SECONDS)
     if not newest:
         print("GitHub did not say which release is the newest. Try again later.", file=sys.stderr)
         return 1

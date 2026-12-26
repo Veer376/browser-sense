@@ -29,8 +29,11 @@ class Answer:
     def __init__(self, version):
         self.version = version
 
-    def answer(self):
+    def answer(self, _seconds):
         return self.version
+
+
+PATIENT = 60  # for a test that is not about time: Node.js alone can take seconds to start on a busy computer
 
 
 @contextlib.contextmanager
@@ -87,12 +90,12 @@ class UpdateTests(unittest.TestCase):
 
     def test_it_asks_github_once_a_day(self):
         with github(PAGE + NEXT) as (address, asked), mock.patch.object(update, "NEWEST", address):
-            self.assertEqual(NEXT, update.daily(self.env).answer())
+            self.assertEqual(NEXT, update.daily(self.env).answer(PATIENT))
             self.assertIsNone(update.daily(self.env))
             update._remember(asked=time.time() - update.DAY - 1)
-            self.assertEqual(NEXT, update.daily(self.env).answer())
+            self.assertEqual(NEXT, update.daily(self.env).answer(PATIENT))
             update._remember(asked=time.time() + 5 * update.DAY)  # the clock of the computer was wrong
-            self.assertIsNotNone(update.daily(self.env).answer())
+            self.assertIsNotNone(update.daily(self.env).answer(PATIENT))
         self.assertEqual(3, len(asked))
 
     def test_nobody_is_asked_where_nobody_can_answer(self):
@@ -106,16 +109,26 @@ class UpdateTests(unittest.TestCase):
             question = update.Question.__new__(update.Question)
             question.process = mock.Mock(communicate=mock.Mock(return_value=(place, None)))
             with self.subTest(place=place):
-                self.assertEqual("2.0.0" if place == PAGE + "2.0.0\n" else None, question.answer())
+                self.assertEqual("2.0.0" if place == PAGE + "2.0.0\n" else None, question.answer(PATIENT))
 
-    def test_a_slow_or_missing_answer_holds_nobody_up(self):
-        with github(PAGE + NEXT, wait=6) as (address, _), mock.patch.object(update, "NEWEST", address):
-            started = time.monotonic()
-            self.assertIsNone(update.Question(self.env).answer())
-            self.assertLess(time.monotonic() - started, 5)
+    def test_a_slow_answer_does_not_hold_up_a_browser_that_opens(self):
+        # If it waited longer than it should, the answer would come and it would speak about it.
+        with github(PAGE + NEXT, wait=10) as (address, _), mock.patch.object(update, "NEWEST", address), \
+                contextlib.redirect_stderr(io.StringIO()) as said:
+            update.tell(update.Question(self.env))
+        self.assertEqual("", said.getvalue())
+
+    def test_who_asks_for_an_update_gets_a_slow_answer_too(self):
+        slow = update.WHILE_OPENING_SECONDS + 1
+        with github(PAGE + NEXT, wait=slow) as (address, _), mock.patch.object(update, "NEWEST", address), \
+                contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(0, update.update(["--skip"], self.env))
+        self.assertIn(NEXT, said.getvalue())
+
+    def test_no_answer_is_no_problem(self):
         with mock.patch.object(update, "NEWEST", "http://127.0.0.1:9/latest"):
-            self.assertIsNone(update.Question(self.env).answer())
-        self.assertIsNone(update.Question({**self.env, "PATH": ""}).answer())
+            self.assertIsNone(update.Question(self.env).answer(PATIENT))
+        self.assertIsNone(update.Question({**self.env, "PATH": ""}).answer(PATIENT))
 
     def test_it_speaks_only_about_a_newer_release(self):
         for version in (None, "0.9.9", update.VERSION):
