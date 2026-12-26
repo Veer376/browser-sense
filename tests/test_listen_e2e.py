@@ -283,6 +283,16 @@ class ListenE2E(unittest.TestCase):
     def stays(self, target: str, name: str, *args: str, stays: str = "2s") -> None:
         self.start(target, "--name", name, "--match", "green", "--stays", stays, "--debounce", "0", *args)
 
+    def news(self, name: str, count: int) -> list[dict]:
+        """The next changes, one by one. A slow computer gets several of them in one delivery."""
+        found: list[dict] = []
+        while len(found) < count:
+            code, event = self.next(name)
+            self.assertEqual((code, event["status"]), (0, "event"), (found, event))
+            found += event.get("items") or [event]
+        self.assertEqual(len(found), count, found)
+        return found
+
     def silent(self, name: str, timeout: str = "3.5s") -> None:
         code, event = self.next(name, timeout=timeout)
         self.assertEqual((code, event["status"]), (124, "timeout"), event)
@@ -343,12 +353,10 @@ class ListenE2E(unittest.TestCase):
         self.play((0, "one", "builds.children[0].firstChild.data = 'one: green'; builds.children[2].firstChild.data = 'three: green'"),
                   (900, "three", "builds.children[2].firstChild.data = 'three: red'"),
                   (1500, "two", "builds.children[1].firstChild.data = 'two: green'"))
-        code, event = self.next("builds")
-        self.assertEqual((code, event["text"]), (0, "one: green"), event)
-        self.assertGreaterEqual(self.waited(event, "one"), 1.99)
-        code, event = self.next("builds")
-        self.assertEqual((code, event["text"]), (0, "two: green"), event)
-        self.assertGreaterEqual(self.waited(event, "two"), 1.99)
+        one, two = self.news("builds", 2)
+        self.assertEqual((one["text"], two["text"]), ("one: green", "two: green"))
+        self.assertGreaterEqual(self.waited(one, "one"), 1.99)
+        self.assertGreaterEqual(self.waited(two, "two"), 1.99)
         self.silent("builds")
 
     def test_stays_follows_rows_and_attributes(self):
@@ -362,12 +370,10 @@ class ListenE2E(unittest.TestCase):
                 setState('green'); away.firstChild.textContent = 'green'"""),
             (600, "gone", "window.row = jobs.children[0]; row.remove(); window.box = document.getElementById('away'); box.remove()"),
             (1000, "back", "jobs.append(row.cloneNode(true)); document.body.append(box.cloneNode(true)); setState('green')"))
-        code, event = self.next("jobs")
-        self.assertEqual((code, event["key"]), (0, "b"), event)
-        self.assertGreaterEqual(self.waited(event, "start"), 1.99)
-        code, event = self.next("jobs")
-        self.assertEqual((code, event["key"]), (0, "a"), event)
-        self.assertGreaterEqual(self.waited(event, "back"), 1.99)
+        first, second = self.news("jobs", 2)
+        self.assertEqual((first["key"], second["key"]), ("b", "a"))
+        self.assertGreaterEqual(self.waited(first, "start"), 1.99)
+        self.assertGreaterEqual(self.waited(second, "back"), 1.99)
         code, event = self.next("state")
         self.assertEqual((code, event["attr"], event["after"]), (0, "data-state", "green"), event)
         self.assertGreaterEqual(self.waited(event, "start"), 1.99)
