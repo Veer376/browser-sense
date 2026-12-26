@@ -21,7 +21,7 @@ from pathlib import Path
 import pw_setup as setup
 import pw_system as system
 
-VERSION = "1.0.16"  # the same as in .claude-plugin/plugin.json
+VERSION = "1.0.17"  # the same as in .claude-plugin/plugin.json
 REPOSITORY = "Veer376/browser-sense"
 NEWEST = f"https://github.com/{REPOSITORY}/releases/latest"  # sends you on to the page of that release
 DAY = 24 * 60 * 60

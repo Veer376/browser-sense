@@ -218,6 +218,22 @@ class FirstRunE2E(unittest.TestCase):
         self.open("open", *profile, page, **two)
         self.assertIn("signedin=yes", self.pw("--raw", "eval", "() => document.cookie", **two))
 
+    def test_a_page_that_is_slow_to_answer_is_not_clicked_twice(self):
+        shop = self.root / "shop"
+        shop.mkdir()
+        (shop / "index.html").write_text("""<!doctype html><title>Shop</title>
+<button id="pay">Pay</button> <output id="orders">0</output>
+<script>
+  pay.onclick = () => {
+    orders.value = Number(orders.value) + 1;
+    const end = performance.now() + 8000;  // longer than Playwright waits for an answer
+    while (performance.now() < end);
+  };
+</script>""", encoding="utf-8")
+        self.open("open", self.serve(shop) + "/")
+        self.pw("click", "#pay", code=None)
+        self.assertEqual(self.pw("--raw", "eval", "() => orders.value").strip(), '"1"')
+
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "reads pixels with Pillow")
     def test_observe_sees_what_its_own_click_caused(self):
         from PIL import Image

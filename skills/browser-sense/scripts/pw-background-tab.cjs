@@ -7,6 +7,10 @@
 //
 // So this does, but only while the agent clicks or types. A page that counts as looked at for hours
 // would mark messages as read and keep its notifications to itself. The tab never comes to the front.
+//
+// One thing stays as it is: Chrome gives the page's process the lowest priority, and waking it changes that
+// only for moments. When the computer is busy, the page waits for its turn, and a command takes several
+// times as long.
 const REST_MS = 1500;    // after the last click or key; menus and pages need a moment to react
 const ANSWER_MS = 1000;  // a page that takes longer to say whether it is hidden is treated as if it were
 

@@ -663,6 +663,28 @@ class InteractionTests(unittest.TestCase):
         self.assertIn("frame.frameElement()", generated)
         self.assertIn("target frame is covered", generated)
 
+    def test_a_click_that_the_page_has_not_answered_is_never_repeated(self):
+        ready = "- waiting for element to be visible, enabled and stable\n- element is visible, enabled and stable\n"
+        pressed = f"TimeoutError: Timeout 5000ms exceeded.\n- attempting click action\n{ready}- performing click action\n"
+        logs = {
+            pressed: False,
+            f"{pressed}- click action done\n- waiting for scheduled navigations to finish\n": False,
+            f"{pressed}- <div></div> intercepts pointer events\n": True,
+            f"{pressed}- <div></div> intercepts pointer events\n- retrying click action\n{ready}": True,
+            f"{pressed}- <div></div> intercepts pointer events\n- retrying click action\n{ready}- performing click action\n": False,
+        }
+        for log, again in logs.items():
+            with (
+                self.subTest(log=log),
+                mock.patch.object(pw, "run_upstream", return_value=subprocess.CompletedProcess([], 1, log, "")),
+                mock.patch.object(pw, "_run_generated_code", return_value=subprocess.CompletedProcess([], 0, "{}", "")) as run,
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()) as errors,
+            ):
+                code = pw.guarded_click(["click", "e1"], "test", {})
+                self.assertEqual((run.called, code), (again, 0 if again else 1))
+                self.assertEqual("before you click again" in errors.getvalue(), not again)
+
     def test_guarded_click_accepts_trailing_json_without_printing_usage(self):
         args = ["click", "e12", "--json"]
         result = subprocess.CompletedProcess([], 0, '{"status":"clicked"}\n', "")
