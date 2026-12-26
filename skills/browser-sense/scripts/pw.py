@@ -554,6 +554,14 @@ def _actionability_timeout(result: subprocess.CompletedProcess[str]) -> bool:
     )
 
 
+def _pressed_without_answer(result: subprocess.CompletedProcess[str]) -> bool:
+    """Playwright pressed the mouse button, and then its time ran out while the page was still busy with that.
+
+    Its log has a part for each try. A press that something else on the page caught says so, and is no click."""
+    last_try = re.split(r"(?:attempting|retrying) click action", f"{result.stdout}\n{result.stderr}")[-1]
+    return "performing click action" in last_try and "intercepts pointer events" not in last_try
+
+
 def _interaction_target_js() -> str:
     # X-PW-GUIDE is the chat with the person. It lets the agent's clicks through, so it covers nothing.
     return r"""
@@ -663,6 +671,12 @@ def guarded_click(
     initial = run_upstream(args, session, env, capture=True)
     if initial.returncode == 0 or not _actionability_timeout(initial):
         _emit_result(initial, env)
+        return initial.returncode
+    if _pressed_without_answer(initial):
+        # A second click could order or post the same thing twice.
+        _emit_result(initial, env)
+        _eprint("The click was sent, but the page has not answered it yet. It may still count, "
+                "so look at the page before you click again.")
         return initial.returncode
 
     fallback = _run_generated_code(

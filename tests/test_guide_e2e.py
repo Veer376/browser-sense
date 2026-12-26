@@ -161,6 +161,7 @@ class GuideE2E(ChatE2E):
 
     def test_a_note_wakes_an_agent_that_listens_to_the_page(self):
         self.ok("listen", "start", "#paid", "--name", "paid")
+        self.addCleanup(self.live.run, "listen", "stop", "--all")  # or the next tests cannot open their page
         waiting = self.live.spawn("listen", "next", "paid", "--timeout", "40s")
         self.eventually(lambda: "listening" in self.look()["is"], "the box never said that the agent listens")
         self.tell("Forget it")
@@ -169,7 +170,6 @@ class GuideE2E(ChatE2E):
         # The page itself is still listened to, and the box is not part of it.
         quiet = self.live.run("listen", "next", "paid", "--timeout", "1s")
         self.assertEqual(quiet.returncode, 124, quiet.stdout)
-        self.ok("listen", "stop", "--all")
 
     def test_the_box_does_not_wake_a_listener_on_the_whole_page(self):
         self.ok("listen", "start", "--name", "all", "--on", "any", "--debounce", "0")

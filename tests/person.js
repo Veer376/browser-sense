@@ -46,8 +46,16 @@ const look = async () => {
     focused: await page.evaluate(() => document.activeElement.nodeName),
   };
 };
+// The introduction folds itself away after some seconds. Whoever clicks right then hits the page behind
+// it, sees that no chat has opened, and clicks again.
 const openBox = async () => {
   for (let i = 0; i < 50 && !await box(); i++) await wait(100);
-  const open = (await look()).is.some(name => name === 'open' || name === 'intro');
-  await click(...await middle(node => open ? node.nodeName === 'TEXTAREA' : className(node) === 'button'));
+  for (let i = 0; i < 5; i++) {
+    const open = (await look()).is.some(name => name === 'open' || name === 'intro');
+    const place = await middle(node => open ? node.nodeName === 'TEXTAREA' : className(node) === 'button').catch(() => null);
+    if (place) await click(...place);
+    if ((await look()).is.includes('open')) return;
+    await wait(300);
+  }
+  throw new Error('The chat did not open.');
 };

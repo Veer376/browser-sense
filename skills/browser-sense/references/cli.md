@@ -42,9 +42,9 @@ A target is a ref from the latest snapshot (`e12`), a CSS selector or a Playwrig
 
 `eval` takes one expression or one function. For several statements, write a function: `pw eval "() => { const rows = document.querySelectorAll('tr'); return rows.length }"`.
 
-`click` first tries the normal way. If the page never settles enough for that, it clicks the middle of the element, but only when the element is unique, enabled, visible and on top. Both `pw click e12 --json` and `pw --json click e12` report the result in JSON, including when the fallback runs.
+`click` first tries the normal way. If the page never settles enough for that, it clicks the middle of the element, but only when the element is unique, enabled, visible and on top. It never clicks twice: if the page is too slow to answer a click, the command fails and says so, and you look at the page before you click again. Both `pw click e12 --json` and `pw --json click e12` report the result in JSON, including when the fallback runs.
 
-The person can look at another tab, or put another window on top, while you work. Chrome puts such a page to sleep, so `pw` wakes it for each click and key and lets it sleep again 1.5 seconds later. Your tab stays where it is. Meanwhile the page counts as visible, so a chat that is open in it may mark messages as read. Commands that only look, such as `snapshot` and `eval`, do not wake it: what the page only does while somebody watches, such as an animation, stands still.
+The person can look at another tab, or put another window on top, while you work. Chrome puts such a page to sleep, so `pw` wakes it for each click and key and lets it sleep again 1.5 seconds later. Your tab stays where it is. Meanwhile the page counts as visible, so a chat that is open in it may mark messages as read. Commands that only look, such as `snapshot` and `eval`, do not wake it: what the page only does while somebody watches, such as an animation, stands still. On a busy computer a command can take many seconds there, because Chrome gives a page behind another tab the lowest priority.
 
 ## Uploads
 
