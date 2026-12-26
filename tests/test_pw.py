@@ -956,38 +956,63 @@ class ObservationTests(unittest.TestCase):
 
 
 class ConcurrencyTests(unittest.TestCase):
-    def _run_pair(self, sessions):
-        with tempfile.TemporaryDirectory() as directory:
-            fake = Path(directory) / "fake_cli.py"
-            fake.write_text(
-                "import sys, time\nif 'list' in sys.argv:\n    print('{\"browsers\": []}')\nelse:\n    time.sleep(0.3)\n",
-                encoding="utf-8",
-            )
-            env = dict(pw.os.environ)
-            env.update(home(Path(directory)))
-            env["PW_PLAYWRIGHT_CLI"] = f"{pw.sys.executable} {fake}"
-            started = time.monotonic()
-            processes = [
-                subprocess.Popen(
-                    [pw.sys.executable, str(SCRIPT), f"-s={session}", "snapshot"],
-                    env=env,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                )
-                for session in sessions
-            ]
-            results = [process.communicate(timeout=30) for process in processes]
-            self.assertTrue(
-                all(process.returncode == 0 for process in processes), results
-            )
-            return time.monotonic() - started
+    """No stopwatch: a busy machine can take a second to start a process. The first call stays in the
+    browser until the test lets it go, and what the others do meanwhile is the answer."""
+
+    FAKE_CLI = """
+import os, sys, time
+from pathlib import Path
+
+if "list" in sys.argv:
+    print('{"browsers": []}')
+    sys.exit()
+here = Path(__file__).parent
+name = os.environ["FAKE_CALL"]
+session = here / next(arg for arg in sys.argv if arg.startswith("--session="))
+try:
+    session.mkdir()
+except FileExistsError:
+    sys.exit("another call of this session is still in the browser")
+(here / f"{name}.started").touch()
+while name == "first" and not (here / "let-go").exists():
+    time.sleep(0.01)
+session.rmdir()
+"""
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = Path(scratch.name)
+        (self.folder / "fake_cli.py").write_text(self.FAKE_CLI, encoding="utf-8")
+
+    def start(self, session: str, name: str) -> subprocess.Popen[str]:
+        env = {**os.environ, **home(self.folder), "FAKE_CALL": name,
+               "PW_PLAYWRIGHT_CLI": shlex.join([Path(sys.executable).as_posix(), (self.folder / "fake_cli.py").as_posix()])}
+        process = subprocess.Popen([sys.executable, str(SCRIPT), f"-s={session}", "snapshot"], env=env,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(process.communicate)
+        self.addCleanup((self.folder / "let-go").touch)  # runs before the line above, so nothing waits for ever
+        return process
+
+    def assert_done(self, process: subprocess.Popen[str]) -> None:
+        output, error = process.communicate(timeout=60)
+        self.assertEqual(process.returncode, 0, output + error)
 
     def test_same_session_serializes_and_separate_sessions_overlap(self):
-        serialized = self._run_pair(["same", "same"])
-        concurrent = self._run_pair(["one", "two"])
-        self.assertGreater(serialized, 0.5)
-        self.assertGreater(serialized - concurrent, 0.15)
+        first = self.start("same", "first")
+        end = time.monotonic() + 60
+        while not (self.folder / "first.started").exists():
+            self.assertIsNone(first.poll(), "the first call ended before it reached the browser")
+            self.assertLess(time.monotonic(), end, "the first call did not reach the browser within a minute")
+            time.sleep(0.01)
+
+        second = self.start("same", "second")
+        # From start to end with the first one still in the browser. The second one had as much time to get there.
+        self.assert_done(self.start("other", "other"))
+        (self.folder / "let-go").touch()
+        self.assert_done(first)
+        self.assert_done(second)
+        self.assertTrue((self.folder / "second.started").exists())
 
 
 if __name__ == "__main__":
