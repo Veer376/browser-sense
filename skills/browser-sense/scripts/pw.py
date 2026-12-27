@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import difflib
 import hashlib
 import io
 import json
@@ -755,6 +756,10 @@ def _replace_code(config: dict[str, object]) -> str:
     const type = tag === 'input' ? (node.getAttribute('type') || 'text').toLowerCase() : null;
     const textInput = tag === 'textarea' || (tag === 'input' && !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(type));
     if (!textInput && !node.isContentEditable) return false;
+    const dateInputs = ['date', 'time', 'datetime-local', 'month', 'week'];
+    if (tag === 'input' && dateInputs.includes(type)) {{
+      throw new Error('target is a ' + type + ' field: typing into it gives the wrong value; use `pw fill`, which sets the value in one step');
+    }}
     if ('readOnly' in node && node.readOnly) throw new Error('target is read-only');
     if (node.closest('[aria-readonly="true"]')) throw new Error('target is read-only');
     node.focus({{ preventScroll: true }});
@@ -840,6 +845,49 @@ SCREEN_OPTIONS = {"--mobile", "--device"}
 OPEN_FLAGS = {"--headed", "--persistent", "--mobile"}
 OPEN_VALUES = {"--browser", "--config", "--device", "--profile"}
 OUTPUT_OPTIONS = {"--json", "--raw"}  # of every command, and Playwright CLI takes them in any place
+
+
+def _known_devices(env: dict[str, str]) -> list[str] | None:
+    """Device names that Playwright knows, or None when its list cannot be read."""
+    # Node.js looks for the list in the folders above the CLI, wherever and however that is installed.
+    script = """const {createRequire} = require('node:module');
+const cli = require('node:fs').realpathSync(process.argv[1]);
+console.log(JSON.stringify(Object.keys(createRequire(cli)('playwright-core').devices)))"""
+    try:
+        command = _cli_base(env, install=False)
+        node = command[0] if len(command) > 1 else shutil.which("node", path=env.get("PATH"))
+        result = subprocess.run([node or "node", "-e", script, shutil.which(command[-1]) or command[-1]],
+                                env=env, capture_output=True, timeout=10, check=False, **system.TEXT)
+        names = json.loads(result.stdout) if result.returncode == 0 else None
+    except (PwError, OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return [name for name in names if isinstance(name, str)] if isinstance(names, list) else None
+
+
+def _close_device_names(name: str, names: list[str]) -> list[str]:
+    """Known device names that look like `name`; the same name in other letters counts as close."""
+    lowered = name.lower()
+    same = [known for known in names if known.lower() == lowered]
+    if same:
+        return same
+
+    def ratio(known: str) -> float:
+        return difflib.SequenceMatcher(None, lowered, known.lower()).ratio()
+
+    return sorted((known for known in names if ratio(known) >= 0.5), key=ratio, reverse=True)[:3]
+
+
+def _open_device_names(asked: dict[str, str | None], env: dict[str, str]) -> None:
+    """Refuse an unknown --device name here, before the open browser is touched."""
+    device = asked.get("--device")
+    if not device:
+        return
+    names = _known_devices(env)
+    if names is None or device in names:
+        return
+    close = _close_device_names(device, names)
+    hint = f" Close names: {', '.join(close)}." if close else ""
+    raise PwError(f"Unknown device {device!r} for --device; names must match Playwright's list exactly.{hint}")
 
 
 def _split_open(tail: list[str]) -> tuple[list[str], dict[str, str | None]] | None:
@@ -956,6 +1004,7 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
         raise PwError("pw open accepts at most one URL.")
     if asked.get("--profile"):
         asked["--profile"] = os.path.abspath(os.path.expanduser(asked["--profile"]))
+    _open_device_names(asked, env)
     is_open = _session_is_open(session, env)
     known = _opened_with(session) if is_open else None
     if known:

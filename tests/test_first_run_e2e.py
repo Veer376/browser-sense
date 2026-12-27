@@ -257,6 +257,8 @@ class FirstRunE2E(unittest.TestCase):
         self.pw("setup", "--json")
         self.open("open", page, "--mobile")
         self.assertLess(int(self.pw("--raw", "eval", "() => innerWidth").strip()), 500)
+        self.assertIn("Close names: iPhone 15.", self.pw("open", page, "--device", "iphone 15", code=2))
+        self.assertLess(int(self.pw("--raw", "eval", "() => innerWidth").strip()), 500)
         video = self.root / "clip.webm"
         self.pw("video", "start", str(video))
         self.pw("click", "[aria-label='Seat C5']")

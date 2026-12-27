@@ -9,7 +9,7 @@
 | `pw setup [--json]` | Installs what is missing, then tests everything. Safe to repeat. |
 | `pw doctor [--json]` | Checks the installation without changing anything. Says whether setup is done, how to call `pw` here, and which browser is in use. |
 | `pw update` | Installs the newest release, after the person said yes. See [New releases](#new-releases). |
-| `pw replace <target> <text> [--submit]` | Clears a field, types, and checks the field really holds the text. `--submit` presses Enter. Better than `fill` for fields that format what you type. |
+| `pw replace <target> <text> [--submit]` | Clears a field, types, and checks the field really holds the text. `--submit` presses Enter. Better than `fill` for fields that format what you type. Refuses `date`, `time`, `datetime-local`, `month` and `week` fields; use `pw fill` for those. |
 | `pw screenshot [target] [--full-page] [--output path]` | Saves a screenshot and prints its path. See [seeing.md](seeing.md). |
 | `pw observe [target]` | Timed frames on one contact sheet. See [seeing.md](seeing.md). |
 | `pw video start [file.webm]`, `pw video stop` | Records the page. See [seeing.md](seeing.md). |
@@ -39,7 +39,7 @@ pw eval "element => element.textContent" e12
 
 A target is a ref from the latest snapshot (`e12`), a CSS selector or a Playwright selector.
 
-`open` keeps the browser you have and goes to the page. It starts a new one when you ask for something different, and says so: `--headed` and `--profile` then last until `pw close`, `--mobile` and `--device` until the next `pw open` without them.
+`open` keeps the browser you have and goes to the page. It starts a new one when you ask for something different, and says so: `--headed` and `--profile` then last until `pw close`, `--mobile` and `--device` until the next `pw open` without them. `--device` needs a Playwright device name such as `"iPhone 15"`, with exact spelling; an unknown name stops `pw open` with exit code 2 and leaves an open browser as it is.
 
 `eval` takes one expression or one function. For several statements, write a function: `pw eval "() => { const rows = document.querySelectorAll('tr'); return rows.length }"`.
 
