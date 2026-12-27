@@ -813,6 +813,13 @@ class InteractionTests(unittest.TestCase):
             generated.index("keyboard.type"),
         )
 
+    def test_replace_refuses_date_and_time_fields_before_clearing(self):
+        code, _, generated = self._replace(["f1e3", "2026-12-25"])
+        self.assertEqual(code, 0)
+        self.assertIn("['date', 'time', 'datetime-local', 'month', 'week']", generated)
+        self.assertIn("use `pw fill`", generated)
+        self.assertLess(generated.index("dateInputs"), generated.index("element.clear()"))
+
     def _replace(self, args):
         result = subprocess.CompletedProcess(
             [], 0, '{"status":"replaced","submitted":false}', ""

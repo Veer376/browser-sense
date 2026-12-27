@@ -755,6 +755,10 @@ def _replace_code(config: dict[str, object]) -> str:
     const type = tag === 'input' ? (node.getAttribute('type') || 'text').toLowerCase() : null;
     const textInput = tag === 'textarea' || (tag === 'input' && !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(type));
     if (!textInput && !node.isContentEditable) return false;
+    const dateInputs = ['date', 'time', 'datetime-local', 'month', 'week'];
+    if (tag === 'input' && dateInputs.includes(type)) {{
+      throw new Error('target is a ' + type + ' field: typing into it gives the wrong value; use `pw fill`, which sets the value in one step');
+    }}
     if ('readOnly' in node && node.readOnly) throw new Error('target is read-only');
     if (node.closest('[aria-readonly="true"]')) throw new Error('target is read-only');
     node.focus({{ preventScroll: true }});

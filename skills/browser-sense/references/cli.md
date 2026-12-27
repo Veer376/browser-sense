@@ -9,7 +9,7 @@
 | `pw setup [--json]` | Installs what is missing, then tests everything. Safe to repeat. |
 | `pw doctor [--json]` | Checks the installation without changing anything. Says whether setup is done, how to call `pw` here, and which browser is in use. |
 | `pw update` | Installs the newest release, after the person said yes. See [New releases](#new-releases). |
-| `pw replace <target> <text> [--submit]` | Clears a field, types, and checks the field really holds the text. `--submit` presses Enter. Better than `fill` for fields that format what you type. |
+| `pw replace <target> <text> [--submit]` | Clears a field, types, and checks the field really holds the text. `--submit` presses Enter. Better than `fill` for fields that format what you type. Refuses `date`, `time`, `datetime-local`, `month` and `week` fields; use `pw fill` for those. |
 | `pw screenshot [target] [--full-page] [--output path]` | Saves a screenshot and prints its path. See [seeing.md](seeing.md). |
 | `pw observe [target]` | Timed frames on one contact sheet. See [seeing.md](seeing.md). |
 | `pw video start [file.webm]`, `pw video stop` | Records the page. See [seeing.md](seeing.md). |
