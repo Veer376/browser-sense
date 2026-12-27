@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pw_diagnostics as diagnostics
 import pw_listen as listen
 import pw_notes as notes
+import pw_point as point
 import pw_setup as setup
 import pw_system as system
 import pw_update as update
@@ -1665,6 +1666,8 @@ Ears:
 The person, in the page (when the window is visible):
   pw notes               read what they wrote to you there
   pw say "text"          answer them there
+  pw point <target> <text> | pw point --clear
+                         show or remove a labeled ring in this tab
 
 Your own Chrome:
   pw pair --install      add the Playwright Extension; notices the token once you copy it
@@ -1804,6 +1807,10 @@ def _main(argv: list[str] | None = None) -> int:
                 diagnostics.scope(_lock_root(), _owner(source_env), session), session if explicit else None)
         options = _before_separator(args)
         help_only = any(arg in {"--help", "-h", "--version"} for arg in options)
+        if command == "point" and not bypass and any(arg in {"--help", "-h"} for arg in options):
+            assert index is not None
+            point.parse_args(_custom_args(args, index))
+            return 0
         if command in {"observe", "replace"} and not bypass and any(
             arg in {"--help", "-h"} for arg in options
         ):
@@ -1890,6 +1897,13 @@ def _main(argv: list[str] | None = None) -> int:
             assert custom_index is not None
             with _turn(session, command, env):
                 return replace(_custom_args(args, custom_index), session, env)
+        if command == "point" and not bypass:
+            assert index is not None
+            point_options = point.parse_args(_custom_args(args, index))
+            with _turn(session, command, env):
+                result = _run_generated_code(point.code(point_options), session, env, name="point", timeout=20)
+                _emit_result(result, env)
+                return result.returncode
         with _turn(session, command, env):
             if not bypass:
                 refuse_existing_video(args)

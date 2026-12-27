@@ -574,6 +574,7 @@ INSTALL_JS = r"""
     };
     const onRecords = records => {
       const added = new Set(), removed = new Set(), changed = new Map(), rekeyed = new Set();
+      const isPoint = node => node?.ownerDocument?.[Symbol.for('browser-sense.point')]?.hosts?.has(node);
       if (held.length && listener.node.isConnected) {  // otherwise heal() looks for its replacement first
         const lists = records.filter(record => record.type === 'childList');
         const drawn = new Set(lists.flatMap(record => [...record.addedNodes]));
@@ -587,12 +588,15 @@ INSTALL_JS = r"""
         changed.set(el, entry);
       };
       for (const record of records) {
+        if (isPoint(record.target)) continue;
         if (record.type === 'childList') {
           for (const node of record.addedNodes) {
+            if (isPoint(node)) continue;
             if (node.nodeType === 1) added.add(node);
             else if (node.nodeType === 3) delta(record.target, '', node.data);
           }
           for (const node of record.removedNodes) {
+            if (isPoint(node)) continue;
             if (node.nodeType === 1) removed.add(node);
             else if (node.nodeType === 3) delta(record.target, node.data, '');
           }

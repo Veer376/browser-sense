@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Point fixture</title>
+<style>
+  main { padding: 300px 0 1200px 32px; }
+  button { width: 140px; height: 40px; }
+</style>
+<body>
+<main><button id="total">Total</button></main>
+<script>
+  const attachShadow = Element.prototype.attachShadow;
+  let pointRoot;
+  Element.prototype.attachShadow = function(options) {
+    const root = attachShadow.call(this, options);
+    if (this.hasAttribute('data-pw-point')) pointRoot = root;
+    return root;
+  };
+  window.pointReport = () => {
+    const host = document.querySelector('[data-pw-point]');
+    const target = document.querySelector('#total');
+    const ring = pointRoot && pointRoot.querySelector('[part=ring]');
+    const label = pointRoot && pointRoot.querySelector('[part=label]');
+    return {
+      hosts: document.querySelectorAll('[data-pw-point]').length,
+      body: document.body.innerHTML,
+      closed: Boolean(host && host.shadowRoot === null),
+      targetY: target.getBoundingClientRect().top,
+      ringY: ring && ring.getBoundingClientRect().top,
+      labelY: label && label.getBoundingClientRect().top,
+      label: label && label.textContent,
+      labelHasMarkup: Boolean(label && label.children.length)
+    };
+  };
+</script>
+</body>
+</html>

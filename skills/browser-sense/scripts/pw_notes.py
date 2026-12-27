@@ -28,7 +28,7 @@ LOOK_SECONDS = 0.3
 PAUSE_SECONDS = 8.0
 PATIENCE_SECONDS = 60.0
 # Besides everything that clicks or types: these change something the person may be writing about.
-ALSO_ACTS = frozenset(("run-code", "close", "tab-new", "tab-close", "dialog-accept", "dialog-dismiss"))
+ALSO_ACTS = frozenset(("run-code", "close", "tab-new", "tab-close", "dialog-accept", "dialog-dismiss", "point"))
 
 
 class Mail:

@@ -15,10 +15,11 @@
 | `pw video start [file.webm]`, `pw video stop` | Records the page. See [seeing.md](seeing.md). |
 | `pw listen start`, `next`, `list`, `stop` | Wakes you when the page changes. See [listening.md](listening.md). |
 | `pw notes`, `pw say "<text>"` | Reads what the person wrote to you in the page, and answers there. See [Notes from the person](#notes-from-the-person). |
+| `pw point <target> <text>`, `pw point --clear` | Shows or clears a labeled ring in the current tab. |
 | `pw pair --install`, `pw unpair` | Connects or forgets the person's own Chrome. See [logins.md](logins.md). |
 | `pw diagnose [--failures] [--limit 10] [--json]` | Your recent commands: how long each took and why it failed. |
 
-`pw listen --help`, `pw listen next --help`, `pw notes --help` and `pw say --help` work without a browser session.
+`pw listen --help`, `pw listen next --help`, `pw notes --help`, `pw say --help` and `pw point --help` work without a browser session.
 
 ## Used most from Playwright CLI
 
@@ -45,6 +46,15 @@ A target is a ref from the latest snapshot (`e12`), a CSS selector or a Playwrig
 `click` first tries the normal way. If the page never settles enough for that, it clicks the middle of the element, but only when the element is unique, enabled, visible and on top. It never clicks twice: if the page is too slow to answer a click, the command fails and says so, and you look at the page before you click again. Both `pw click e12 --json` and `pw --json click e12` report the result in JSON, including when the fallback runs.
 
 The person can look at another tab, or put another window on top, while you work. Chrome puts such a page to sleep, so `pw` wakes it for each click and key and lets it sleep again 1.5 seconds later. Your tab stays where it is. Meanwhile the page counts as visible, so a chat that is open in it may mark messages as read. Commands that only look, such as `snapshot` and `eval`, do not wake it: what the page only does while somebody watches, such as an animation, stands still. On a busy computer a command can take many seconds there, because Chrome gives a page behind another tab the lowest priority.
+
+## Point to something on the page
+
+```bash
+pw point "#total" "This is before tax."
+pw point --clear
+```
+
+Use one snapshot ref or a selector that matches exactly one element. The ring follows the element when the page scrolls, and the label shows your words as plain text. It stays out of the way of clicks and does not change the site's own elements or wake `pw listen`. A new point replaces the previous one in that tab. Clear it when you are done. Reloading the page also removes it.
 
 ## Uploads
 
