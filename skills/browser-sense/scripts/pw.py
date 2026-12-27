@@ -844,28 +844,19 @@ OUTPUT_OPTIONS = {"--json", "--raw"}  # of every command, and Playwright CLI tak
 
 def _known_devices(env: dict[str, str]) -> list[str] | None:
     """Device names that Playwright knows, or None when its list cannot be read."""
+    # Node.js looks for the list in the folders above the CLI, wherever and however that is installed.
+    script = """const {createRequire} = require('node:module');
+const cli = require('node:fs').realpathSync(process.argv[1]);
+console.log(JSON.stringify(Object.keys(createRequire(cli)('playwright-core').devices)))"""
     try:
         command = _cli_base(env, install=False)
-    except PwError:
+        node = command[0] if len(command) > 1 else shutil.which("node", path=env.get("PATH"))
+        result = subprocess.run([node or "node", "-e", script, shutil.which(command[-1]) or command[-1]],
+                                env=env, capture_output=True, timeout=10, check=False, **system.TEXT)
+        names = json.loads(result.stdout) if result.returncode == 0 else None
+    except (PwError, OSError, ValueError, subprocess.TimeoutExpired):
         return None
-    module = Path(command[-1]).parents[2] / "playwright-core"
-    script = "console.log(JSON.stringify(Object.keys(require(process.argv[1]).devices)))"
-    try:
-        result = subprocess.run(
-            [command[0], "-e", script, str(module)],
-            env=env, capture_output=True, text=True, timeout=10, check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if result.returncode != 0:
-        return None
-    try:
-        names = json.loads(result.stdout)
-    except ValueError:
-        return None
-    if not isinstance(names, list):
-        return None
-    return [name for name in names if isinstance(name, str)]
+    return [name for name in names if isinstance(name, str)] if isinstance(names, list) else None
 
 
 def _close_device_names(name: str, names: list[str]) -> list[str]:
@@ -874,6 +865,7 @@ def _close_device_names(name: str, names: list[str]) -> list[str]:
     same = [known for known in names if known.lower() == lowered]
     if same:
         return same
+
     def ratio(known: str) -> float:
         return difflib.SequenceMatcher(None, lowered, known.lower()).ratio()
 

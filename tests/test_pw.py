@@ -195,8 +195,12 @@ class OpenTests(PrivateState):
             node = shutil.which("node")
             if not node:
                 self.skipTest("Node.js is not installed")
-            env = {"PW_PLAYWRIGHT_CLI": shlex.join([node, str(cli)])}
+            env = {**os.environ, "PW_PLAYWRIGHT_CLI": shlex.join([Path(node).as_posix(), cli.as_posix()])}
             self.assertEqual(sorted(pw._known_devices(env)), ["Pixel 7", "iPhone 15"])
+            (core / "index.js").unlink()
+            self.assertIsNone(pw._known_devices(env))
+            for command in (node, "no-such-program"):  # a single word has no folders above it to look in
+                self.assertIsNone(pw._known_devices({**env, "PW_PLAYWRIGHT_CLI": shlex.quote(Path(command).as_posix())}))
 
     def test_options_this_adapter_does_not_know_are_left_to_playwright(self):
         for args in (("u", "--new-option"), ("u", "--headed=false"), ("u", "--device")):
