@@ -7,6 +7,7 @@ import io
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -151,6 +152,51 @@ class OpenTests(PrivateState):
                 self.assertEqual(self.open("u2", option, mode="existing"), [option, "goto", "u2"])
                 self.assertFalse(self.attached, "it is open already")
                 self.assertEqual(self.open(option, "u3", "--mobile", running=False), [option, "open", "u3", "--mobile"])
+
+    def test_an_unknown_device_is_refused_before_an_open_browser_changes(self):
+        devices = ["iPhone 15", "iPhone 15 Pro", "Pixel 7"]
+        done = subprocess.CompletedProcess([], 0, "", "")
+        for name, close in (("iphone 15", "iPhone 15"), ("iPhone 14", "iPhone 15")):
+            with self.subTest(name=name), \
+                    mock.patch.object(pw, "_known_devices", return_value=devices), \
+                    mock.patch.object(pw, "_session_is_open", return_value=True) as is_open, \
+                    mock.patch.object(pw, "run_visible", return_value=done) as visible, \
+                    mock.patch.object(pw, "run_upstream", return_value=done) as attach, \
+                    mock.patch.object(pw, "_save_sign_in"), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(pw.PwError) as caught:
+                    pw.managed_open(["open", "u", "--device", name], "one", {"PW_BROWSER_MODE": "standalone"})
+            message = str(caught.exception)
+            self.assertIn(f"Unknown device {name!r}", message)
+            self.assertIn(close, message)
+            is_open.assert_not_called()
+            visible.assert_not_called()
+            attach.assert_not_called()
+
+    def test_a_device_list_that_cannot_be_read_leaves_open_as_before(self):
+        done = subprocess.CompletedProcess([], 0, "", "")
+        with mock.patch.object(pw, "_known_devices", return_value=None), \
+                mock.patch.object(pw, "_session_is_open", return_value=False), \
+                mock.patch.object(pw, "run_visible", return_value=done) as visible:
+            code = pw.managed_open(["open", "u", "--device", "Some Phone"], "one", {"PW_BROWSER_MODE": "standalone"})
+        self.assertEqual(code, 0)
+        self.assertEqual(visible.call_args.args[0], ["open", "u", "--device=Some Phone"])
+
+    def test_device_names_are_read_from_playwright_next_to_the_cli(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cli = root / "node_modules/@playwright/cli/playwright-cli.js"
+            core = root / "node_modules/playwright-core"
+            cli.parent.mkdir(parents=True)
+            core.mkdir(parents=True)
+            cli.write_text("", encoding="utf-8")
+            (core / "index.js").write_text(
+                "module.exports = { devices: { 'iPhone 15': {}, 'Pixel 7': {} } };", encoding="utf-8")
+            node = shutil.which("node")
+            if not node:
+                self.skipTest("Node.js is not installed")
+            env = {"PW_PLAYWRIGHT_CLI": shlex.join([node, str(cli)])}
+            self.assertEqual(sorted(pw._known_devices(env)), ["Pixel 7", "iPhone 15"])
 
     def test_options_this_adapter_does_not_know_are_left_to_playwright(self):
         for args in (("u", "--new-option"), ("u", "--headed=false"), ("u", "--device")):

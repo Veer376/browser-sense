@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import difflib
 import hashlib
 import io
 import json
@@ -841,6 +842,57 @@ OPEN_VALUES = {"--browser", "--config", "--device", "--profile"}
 OUTPUT_OPTIONS = {"--json", "--raw"}  # of every command, and Playwright CLI takes them in any place
 
 
+def _known_devices(env: dict[str, str]) -> list[str] | None:
+    """Device names that Playwright knows, or None when its list cannot be read."""
+    try:
+        command = _cli_base(env, install=False)
+    except PwError:
+        return None
+    module = Path(command[-1]).parents[2] / "playwright-core"
+    script = "console.log(JSON.stringify(Object.keys(require(process.argv[1]).devices)))"
+    try:
+        result = subprocess.run(
+            [command[0], "-e", script, str(module)],
+            env=env, capture_output=True, text=True, timeout=10, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    try:
+        names = json.loads(result.stdout)
+    except ValueError:
+        return None
+    if not isinstance(names, list):
+        return None
+    return [name for name in names if isinstance(name, str)]
+
+
+def _close_device_names(name: str, names: list[str]) -> list[str]:
+    """Known device names that look like `name`; the same name in other letters counts as close."""
+    lowered = name.lower()
+    same = [known for known in names if known.lower() == lowered]
+    if same:
+        return same
+    def ratio(known: str) -> float:
+        return difflib.SequenceMatcher(None, lowered, known.lower()).ratio()
+
+    return sorted((known for known in names if ratio(known) >= 0.5), key=ratio, reverse=True)[:3]
+
+
+def _open_device_names(asked: dict[str, str | None], env: dict[str, str]) -> None:
+    """Refuse an unknown --device name here, before the open browser is touched."""
+    device = asked.get("--device")
+    if not device:
+        return
+    names = _known_devices(env)
+    if names is None or device in names:
+        return
+    close = _close_device_names(device, names)
+    hint = f" Close names: {', '.join(close)}." if close else ""
+    raise PwError(f"Unknown device {device!r} for --device; names must match Playwright's list exactly.{hint}")
+
+
 def _split_open(tail: list[str]) -> tuple[list[str], dict[str, str | None]] | None:
     """The addresses and options of `pw open`, or None when Playwright CLI should judge them."""
     urls: list[str] = []
@@ -955,6 +1007,7 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
         raise PwError("pw open accepts at most one URL.")
     if asked.get("--profile"):
         asked["--profile"] = os.path.abspath(os.path.expanduser(asked["--profile"]))
+    _open_device_names(asked, env)
     is_open = _session_is_open(session, env)
     known = _opened_with(session) if is_open else None
     if known:
