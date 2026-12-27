@@ -38,6 +38,7 @@ class DiagnosticsTests(unittest.TestCase):
 
     def test_every_command_that_acts_on_a_page_has_a_name(self):
         self.assertLessEqual(pw.listen.INTERACTION_COMMANDS | pw.listen.SILENT_COMMANDS, diag.COMMANDS)
+        self.assertIn("point", diag.COMMANDS)
 
     def test_browser_failure_is_recorded_without_arguments_or_output_contents(self):
         env = {'LOCAL_SYSTEM_CONVERSATION_ID': 'caller-a', 'SECRET_TOKEN': 'never-record-this'}

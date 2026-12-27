@@ -54,7 +54,7 @@ pw point "#total" "This is before tax."
 pw point --clear
 ```
 
-Use one snapshot ref or a selector that matches exactly one element. The ring follows the element when the page scrolls, and the label shows your words as plain text. It stays out of the way of clicks and does not change the site's own elements or wake `pw listen`. A new point replaces the previous one in that tab. Clear it when you are done. Reloading the page also removes it.
+Use one snapshot ref or a selector that matches exactly one element. If the element is out of sight, the page scrolls to it; if it is hidden, the command fails. The ring follows the element when it moves, and the label shows your words as plain text. It stays out of the way of clicks and does not change the site's own elements or wake `pw listen`. A new point replaces the previous one in that tab. Clear it when you are done. It also goes when the page reloads or draws that element again.
 
 ## Uploads
 

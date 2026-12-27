@@ -4,12 +4,22 @@ import argparse
 import json
 
 
+def _split(args: list[str]) -> list[str]:
+    """The label may start with a minus. `--json` changes nothing, because the answer is always JSON."""
+    literal = args.index("--") if "--" in args else len(args)
+    options = [arg for arg in args[:literal] if arg != "--json"]
+    if literal == len(args) and "--clear" not in options:
+        first = next((place for place, arg in enumerate(options) if not arg.startswith("-")), len(options))
+        options.insert(first, "--")
+    return options + args[literal:]
+
+
 def parse_args(args: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="pw point", description="Show or clear a labeled ring in the current tab.")
     parser.add_argument("target", nargs="?", help="snapshot ref or unique selector")
     parser.add_argument("text", nargs="?", help="plain-text label")
     parser.add_argument("--clear", action="store_true", help="remove the ring and label")
-    options = parser.parse_args(args)
+    options = parser.parse_args(_split(args))
     if options.clear:
         if options.target is not None:
             parser.error("--clear takes no target or text")
@@ -17,6 +27,17 @@ def parse_args(args: list[str]) -> argparse.Namespace:
         parser.error("provide a target and label, or use --clear")
     return options
 
+
+# A ring that nobody can see is no answer, so the page scrolls when it has to.
+SHOW = r"""
+target => {
+  const box = target.getBoundingClientRect();
+  if (!box.width || !box.height || target.checkVisibility?.({ visibilityProperty: true }) === false)
+    throw new Error('target is not visible');
+  if (target.scrollIntoViewIfNeeded) target.scrollIntoViewIfNeeded();
+  else target.scrollIntoView({ block: 'center' });
+}
+"""
 
 DRAW = r"""
 (target, text) => {
@@ -47,15 +68,21 @@ DRAW = r"""
   shadow.append(ring, label);
   state.hosts.add(host);
   document.documentElement.append(host);
+  // An open dialog lies above everything else in the page, whatever its z-index.
+  const inDialog = node => node && (node.closest(':modal, :popover-open') || inDialog(node.getRootNode().host));
+  if (host.showPopover && inDialog(target)) {
+    host.popover = 'manual';
+    host.showPopover();
+  }
 
   const padding = 4, gap = 8;
-  let pending = null;
+  let pending = null, inSight = true;
   function layout() {
     pending = null;
     if (!target.isConnected || !host.isConnected) { clear(); return; }
     const box = target.getBoundingClientRect();
     const width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
-    const visible = box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0
+    const visible = inSight && box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0
       && box.left < width && box.top < height && getComputedStyle(target).visibility === 'visible';
     ring.style.visibility = label.style.visibility = visible ? 'visible' : 'hidden';
     if (!visible) return;
@@ -79,9 +106,15 @@ DRAW = r"""
   const schedule = () => {
     if (pending === null) pending = requestAnimationFrame(layout);
   };
-  const observer = new ResizeObserver(schedule);
+  // A list that scrolls inside the page can hide the target, although its place is on the screen.
+  const observer = new IntersectionObserver(entries => {
+    inSight = entries[entries.length - 1].isIntersecting;
+    layout();
+  });
+  const timer = setInterval(layout, 100);  // it can move without a scroll, when something above it grows
   function clear() {
     observer.disconnect();
+    clearInterval(timer);
     window.removeEventListener('scroll', schedule, true);
     window.removeEventListener('resize', schedule);
     if (pending !== null) cancelAnimationFrame(pending);
@@ -92,7 +125,6 @@ DRAW = r"""
   window.addEventListener('scroll', schedule, { capture: true, passive: true });
   window.addEventListener('resize', schedule);
   observer.observe(target);
-  observer.observe(document.documentElement);
   layout();
 }
 """
@@ -107,6 +139,7 @@ def code(options: argparse.Namespace) -> str:
     target = page.locator(selector);
     const count = await target.count();
     if (count !== 1) throw new Error(count ? 'target is ambiguous (' + count + ' matches)' : 'target not found');
+    await target.evaluate(""" + SHOW + r""");
   }
   await Promise.all(page.frames().map(async frame => {
     try { await frame.evaluate(() => document[Symbol.for('browser-sense.point')]?.clear?.()); }
