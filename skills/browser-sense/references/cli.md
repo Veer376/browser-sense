@@ -45,6 +45,8 @@ A target is a ref from the latest snapshot (`e12`), a CSS selector or a Playwrig
 
 `click` first tries the normal way. If the page never settles enough for that, it clicks the middle of the element, but only when the element is unique, enabled, visible and on top. It never clicks twice: if the page is too slow to answer a click, the command fails and says so, and you look at the page before you click again. Both `pw click e12 --json` and `pw --json click e12` report the result in JSON, including when the fallback runs.
 
+`reload` opens the address again. It never sends a form a second time, so the page after an order may look different or be gone.
+
 The person can look at another tab, or put another window on top, while you work. Chrome puts such a page to sleep, so `pw` wakes it for each click and key and lets it sleep again 1.5 seconds later. Your tab stays where it is. Meanwhile the page counts as visible, so a chat that is open in it may mark messages as read. Commands that only look, such as `snapshot` and `eval`, do not wake it: what the page only does while somebody watches, such as an animation, stands still. On a busy computer a command can take many seconds there, because Chrome gives a page behind another tab the lowest priority.
 
 ## Point to something on the page
@@ -54,7 +56,7 @@ pw point "#total" "This is before tax."
 pw point --clear
 ```
 
-Use one snapshot ref or a selector that matches exactly one element. If the element is out of sight, the page scrolls to it; if it is hidden, the command fails. The ring follows the element when it moves, and the label shows your words as plain text. It stays out of the way of clicks and does not change the site's own elements or wake `pw listen`. A new point replaces the previous one in that tab. Clear it when you are done. It also goes when the page reloads or draws that element again.
+Use one snapshot ref or a selector that matches exactly one element. If the element is out of sight, the page scrolls to it; if it is hidden, the command fails. The ring follows the element when it moves, and the label shows your words as plain text. The website can read them, so leave out what it should not know. It stays out of the way of clicks and does not change the site's own elements or wake `pw listen`. A new point replaces the previous one in that tab. Clear it when you are done. It also goes when the page reloads or draws that element again.
 
 ## Uploads
 

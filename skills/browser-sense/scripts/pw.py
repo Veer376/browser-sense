@@ -564,6 +564,25 @@ def _pressed_without_answer(result: subprocess.CompletedProcess[str]) -> bool:
     return "performing click action" in last_try and "intercepts pointer events" not in last_try
 
 
+def _forget_form(session: str, env: dict[str, str]) -> bool:
+    """Before a reload. If the page came from a form, a reload sends that form again: a second order.
+
+    Chrome asks a person first, but not a program. After this call it only opens the address."""
+    code = "async page => { await page.evaluate(() => { History.prototype.replaceState.call(history, history.state, ''); }); }"
+    try:
+        result = _run_generated_code(code, session, env, name="reload", timeout=15)
+    except subprocess.TimeoutExpired:
+        result = None
+    # While an alert is open, nothing is reloaded anyway, and that command says what to do about it.
+    if result is not None and (result.returncode == 0 or "modal state" in result.stdout + result.stderr):
+        return True
+    if result is not None:
+        _emit_result(result, env)
+    _eprint("Not reloaded: the page did not answer, and a reload could send a form a second time. "
+            "Try again in a moment. If that does not help, run `pw close` and open the page again.")
+    return False
+
+
 def _interaction_target_js() -> str:
     # X-PW-GUIDE is the chat with the person. It lets the agent's clicks through, so it covers nothing.
     return r"""
@@ -1974,6 +1993,8 @@ def _main(argv: list[str] | None = None) -> int:
                     if result.returncode == 0:
                         print(f"Screenshot: {path}")
                     return result.returncode
+                if command == "reload" and not _forget_form(session, env):
+                    return 1
             if command == "close":
                 _save_sign_in(session, env)
             result = run_visible(args, session, env)

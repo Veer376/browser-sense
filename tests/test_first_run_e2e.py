@@ -17,7 +17,7 @@ import subprocess
 import sys
 import threading
 import unittest
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from uuid import uuid4
 
@@ -233,6 +233,32 @@ class FirstRunE2E(unittest.TestCase):
         self.open("open", self.serve(shop) + "/")
         self.pw("click", "#pay", code=None)
         self.assertEqual(self.pw("--raw", "eval", "() => orders.value").strip(), '"1"')
+
+    def test_a_reload_does_not_order_a_second_time(self):
+        asked = []
+
+        class Shop(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/order":
+                    asked.append(self.command)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<!doctype html><title>Shop</title><form method=post action=/order><button id=buy>Buy</button></form>")
+
+            do_POST = do_GET
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Shop)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.open("open", f"http://127.0.0.1:{server.server_port}/")
+        self.pw("click", "#buy")
+        self.pw("reload")
+        self.assertEqual(asked, ["POST", "GET"])
 
     @unittest.skipUnless(importlib.util.find_spec("PIL"), "reads pixels with Pillow")
     def test_observe_sees_what_its_own_click_caused(self):

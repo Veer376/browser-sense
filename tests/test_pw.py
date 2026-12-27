@@ -736,6 +736,21 @@ class InteractionTests(unittest.TestCase):
                 self.assertEqual((run.called, code), (again, 0 if again else 1))
                 self.assertEqual("before you click again" in errors.getvalue(), not again)
 
+    def test_a_reload_needs_a_page_that_has_forgotten_its_form(self):
+        def answer(code, text=""):
+            return mock.Mock(return_value=subprocess.CompletedProcess([], code, text, ""))
+        late = mock.Mock(side_effect=subprocess.TimeoutExpired("pw", 15))
+        alert = answer(1, "Error: Tool does not handle the modal state.")
+        for run, goes_on in ((answer(0), True), (alert, True), (answer(1, "Error: gone"), False), (late, False)):
+            with (
+                self.subTest(goes_on=goes_on),
+                mock.patch.object(pw, "_run_generated_code", run),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()) as errors,
+            ):
+                self.assertEqual(pw._forget_form("test", {}), goes_on)
+                self.assertEqual("Not reloaded" in errors.getvalue(), not goes_on)
+
     def test_guarded_click_accepts_trailing_json_without_printing_usage(self):
         args = ["click", "e12", "--json"]
         result = subprocess.CompletedProcess([], 0, '{"status":"clicked"}\n', "")
