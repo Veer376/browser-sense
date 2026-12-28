@@ -223,6 +223,36 @@ class MailTests(unittest.TestCase):
         self.assertEqual((code, json.loads(output)["status"]), (124, "timeout"))
         self.assertFalse((self.mail.folder / "ask.json").exists())
 
+    def test_ask_puts_a_note_first(self):
+        """What they wrote without having seen the question is no answer to it."""
+        self.show()
+        self.put("in-1797925281100-a.json", {"text": "window please", "at": 1797925281100})
+        code, output, _ = self.printed(lambda: self.mail.ask("Seat?", ["Window"], 5, contextlib.nullcontext()))
+        self.assertEqual((code, json.loads(output)["notes"][0]["text"]), (0, "window please"))
+        self.assertEqual([path.name for path in self.mail.folder.glob("a*")], [], "nothing was asked")
+
+        def write_while_it_waits(_seconds):
+            self.assertTrue(self.mail.asking())
+            self.put("in-1797925281200-b.json", {"text": "wait", "at": 1797925281200})
+
+        with mock.patch.object(notes.time, "sleep", write_while_it_waits):
+            code, output, _ = self.printed(lambda: self.mail.ask("Seat?", ["Window"], 5, contextlib.nullcontext()))
+        self.assertEqual((code, json.loads(output)["notes"][0]["text"]), (0, "wait"))
+        self.assertFalse(self.mail.asking())
+
+    def test_an_answer_in_the_last_moment_counts(self):
+        self.show()
+
+        def answer_too_late(_seconds):
+            asked = json.loads((self.mail.folder / "ask.json").read_text(encoding="utf-8"))
+            self.put(f"answer-{asked['id']}.json", {"text": "Window"})
+            time_is_up.return_value = 1000.0
+
+        with mock.patch.object(notes.time, "monotonic", return_value=0.0) as time_is_up, \
+                mock.patch.object(notes.time, "sleep", answer_too_late):
+            code, output, _ = self.printed(lambda: self.mail.ask("Seat?", ["Window"], 5, contextlib.nullcontext()))
+        self.assertEqual((code, json.loads(output)), (0, {"status": "answer", "answer": "Window"}))
+
     def test_say_through_main_keeps_text_after_separator(self):
         self.show()
         for argv, shown in (

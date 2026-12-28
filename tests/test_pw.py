@@ -61,7 +61,7 @@ class HelpWithoutSessionTests(unittest.TestCase):
             env = new_computer(Path(directory))
             for args in (["listen", "--help"], ["listen", "next", "--help"],
                          ["notes", "--help"], ["say", "--help"], ["say", "-h"], ["say", "-draft", "--help"],
-                         ["point", "--help"],
+                         ["point", "--help"], ["ask", "--help"],
                          ["--json", "listen", "next", "-h"]):
                 with self.subTest(args=args):
                     result = subprocess.run([sys.executable, str(SCRIPT), *args], env=env,
@@ -83,7 +83,7 @@ class HelpWithoutSessionTests(unittest.TestCase):
     def test_actual_custom_commands_still_require_a_session(self):
         with tempfile.TemporaryDirectory() as directory:
             env = new_computer(Path(directory))
-            for args in (["listen", "list"], ["notes"], ["say", "hello"], ["point", "--clear"]):
+            for args in (["listen", "list"], ["notes"], ["say", "hello"], ["ask", "Seat?"], ["point", "--clear"]):
                 with self.subTest(args=args):
                     result = subprocess.run([sys.executable, str(SCRIPT), *args], env=env,
                                             text=True, capture_output=True, timeout=10)

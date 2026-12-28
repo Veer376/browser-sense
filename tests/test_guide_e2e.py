@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -118,6 +119,61 @@ class GuideE2E(ChatE2E):
                 waiting.kill()
                 waiting.communicate()
             self.ok("tab-close", "1")
+
+    def ask(self, *args: str) -> subprocess.Popen[str]:
+        waiting = self.live.spawn("ask", *args, "--timeout", "60s")
+
+        def stop():
+            waiting.kill()
+            waiting.communicate()
+
+        self.addCleanup(stop)
+        return waiting
+
+    def answered(self, waiting: subprocess.Popen[str]) -> dict:
+        output, error = waiting.communicate(timeout=20)
+        self.assertEqual(waiting.returncode, 0, error)
+        return json.loads(output)
+
+    def asked(self) -> bool:
+        return self.person("return !!await part(node => className(node) === 'choice')")
+
+    def test_a_question_stays_when_the_chat_is_folded_away(self):
+        self.person("await openBox(); await press('Escape')")
+        waiting = self.ask("Which seat?", "--choice", "Window")
+        self.eventually(self.asked, "missing choice")
+        self.assertIn("listening", self.look()["is"], "the chat does not say that the agent waits")
+        self.person("await openBox(); await wait(400); await press('Escape'); await wait(1500)")
+        self.assertTrue(self.asked(), "folding the chat away took the question with it")
+        self.tell("14A")
+        self.assertEqual(self.answered(waiting), {"status": "answer", "answer": "14A"})
+
+    def test_what_they_began_to_write_before_is_no_answer(self):
+        self.person("await openBox(); await write('ok')")
+        typing = self.live.home / f".local/state/pw-adapter/notes/{self.live.session}/typing"
+        os.utime(typing, (time.time() - 60,) * 2)  # they stopped halfway, a while ago
+        waiting = self.ask("Delete everything?", "--choice", "Yes")
+        self.eventually(self.asked, "missing choice")
+        self.person("await press('Enter')")
+        said = self.answered(waiting)
+        self.assertEqual((said["status"], said["notes"][0]["text"]), ("note", "ok"))
+        self.eventually(lambda: not self.asked(), "the question is still there")
+
+    def test_a_button_that_comes_up_under_a_press_was_not_meant(self):
+        choice = "node => className(node) === 'choice'"
+        waiting = self.ask("Send it?", "--choice", "Yes")
+        pressed = self.person(f"""for (let left = 2000; left--; await wait(5)) {{
+            if (!await part({choice})) continue;
+            const came = Date.now();
+            await click(...await middle({choice}));
+            return Date.now() - came;
+        }}""")
+        if pressed > 500:
+            self.skipTest("this machine is too slow to press in time")
+        time.sleep(1)
+        self.assertIsNone(waiting.poll(), "it took the press for an answer")
+        self.person(f"await click(...await middle({choice}))")
+        self.assertEqual(self.answered(waiting), {"status": "answer", "answer": "Yes"})
 
     def test_ask_timeout_removes_buttons_and_restores_notes(self):
         result = self.live.run("ask", "Continue?", "--choice", "Yes", "--timeout", "1s")

@@ -187,10 +187,10 @@ function createGuide(folder, recorder) {
     if (message.type === 'introduced') introduced = true;
     else if (message.type === 'send') {
       // Recheck at delivery: a different tab may already have answered or the waiter may have died.
-      const ask = message.question && pending();
-      if (ask && ask.id === message.question) {
-        if (view.act || view.hidden) return;
-        const text = message.choice == null ? message.text.trim().slice(0, LIMIT) : ask.choices[message.choice];
+      const ask = view.act || view.hidden ? null : pending();
+      const chosen = message.choice != null;
+      if (ask && ask.id === (chosen ? message.question : view.draft?.about)) {
+        const text = chosen ? ask.choices[message.choice] : String(message.text).trim().slice(0, LIMIT);
         if (!text) return;
         write(`answer-${ask.id}.json`, {text});
         const at = Date.now();
@@ -198,9 +198,11 @@ function createGuide(folder, recorder) {
           {id: crypto.randomUUID(), from: 'person', text, at, seen: true, read: true});
         typing(false);
         look();
-      } else if (message.choice == null) receive(view, String(message.text));
+      } else if (!chosen) receive(view, String(message.text));
     } else if (message.type === 'draft') {
-      view.draft = {text: String(message.text).slice(0, LIMIT), open: !!message.open, focused: !!message.focused};
+      // What they began to write before the question came is a note, and no answer to it.
+      const about = view.draft?.text ? view.draft.about : question?.id;
+      view.draft = {text: String(message.text).slice(0, LIMIT), open: !!message.open, focused: !!message.focused, about};
       if (view.act === 'keys' && !view.announces && inChat(view)) {
         view.announces = true;
         send(view, {left: view.left});

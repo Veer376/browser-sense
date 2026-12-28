@@ -94,6 +94,7 @@ In a window the person can see, every page has a gold light around it and a smal
 - `pw listen next` returns as soon as they write, with the same JSON and exit code 0. It also works without any listener, when you only wait for the person.
 - `pw ask "Which seat?" --choice Window --choice Aisle --timeout 5m` prints e.g. `{"status":"answer","answer":"Aisle"}`. Repeat `--choice` for each button or omit it for free text. The person can always type a reply. Questions and button labels each take up to 400 characters.
 - The first reply in any tab ends the wait for all tabs. A second question or a missing window exits with code 1. Wait for the reply before using `pw run-code` (code 4 while a question is pending).
+- What they wrote or began to write before the question came is no answer to it. Then `pw ask` prints it as a note, like `pw listen next`, and takes the question back. Read the note, and ask again if you still need to.
 - As with `pw listen next`, the default is 10 minutes and `--timeout 0` waits indefinitely. A timeout prints `{"status":"timeout"}` and exits with code 124. After cancellation or timeout, new messages are ordinary notes. Never treat silence as consent.
 - `pw say` shows up to 400 characters of plain text in the page. If it ends with exit code 1, nobody can see the page: say it where you two usually talk.
 - Screenshots, contact sheets, videos and snapshots never show the light or the chat.

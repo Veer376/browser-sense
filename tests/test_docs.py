@@ -107,6 +107,9 @@ class DocsTests(unittest.TestCase):
         for command in ADAPTER:
             self.assertIn(f"pw {command}", text)
 
+    def test_diagnose_knows_every_adapter_command(self):
+        self.assertLessEqual(ADAPTER - {"upstream"}, pw.diagnostics.COMMANDS)
+
 
 if __name__ == "__main__":
     unittest.main()

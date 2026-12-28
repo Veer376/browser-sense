@@ -135,7 +135,9 @@ class Mail:
         return isinstance(owner, int) and owner > 0 and system.running(owner)
 
     def ask(self, text: str, choices: list[str], timeout: float | None, lock) -> int:
-        """Publish under the session lock, then let other commands run while we wait."""
+        """Publish under the session lock, then let other commands run while we wait.
+
+        What the person writes without having seen the question is no answer. It comes first, as a note."""
         question = self.folder / "ask.json"
         token = uuid.uuid4().hex
         reply = self.folder / f"answer-{token}.json"
@@ -146,23 +148,31 @@ class Mail:
             if self.asking():
                 print("Error: another pw ask is already waiting.", file=sys.stderr)
                 return 1
+            self.person_first()
+            if self.deliver():
+                return 0
             deadline = None if timeout is None else time.monotonic() + timeout
             self._write(question.name, {"id": token, "pid": os.getpid(), "text": text, "choices": choices,
                                         "until": None if timeout is None else (time.time() + timeout) * 1000})
         try:
-            while True:
-                answer = self._read(reply).get("text")
-                if isinstance(answer, str):
-                    print(json.dumps({"status": "answer", "answer": answer}, ensure_ascii=False))
-                    return 0
-                left = LOOK_SECONDS if deadline is None else deadline - time.monotonic()
-                if left <= 0:
-                    print(json.dumps({"status": "timeout"}))
-                    return 124
-                if not self.on_screen() or self._read(question).get("id") != token:
-                    print("Error: the question is no longer on screen.", file=sys.stderr)
-                    return 1
-                time.sleep(min(left, LOOK_SECONDS))
+            with self.doing("listening"):
+                while True:
+                    left = LOOK_SECONDS if deadline is None else deadline - time.monotonic()
+                    if left <= 0:
+                        question.unlink(missing_ok=True)  # first, so that an answer comes either now or never
+                    answer = self._read(reply).get("text")
+                    if isinstance(answer, str):
+                        print(json.dumps({"status": "answer", "answer": answer}, ensure_ascii=False))
+                        return 0
+                    if self.deliver():
+                        return 0
+                    if left <= 0:
+                        print(json.dumps({"status": "timeout"}))
+                        return 124
+                    if not self.on_screen() or self._read(question).get("id") != token:
+                        print("Error: the question is no longer on screen.", file=sys.stderr)
+                        return 1
+                    time.sleep(min(left, LOOK_SECONDS))
         finally:
             if self._read(question).get("id") == token:
                 question.unlink(missing_ok=True)

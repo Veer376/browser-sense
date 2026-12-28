@@ -194,19 +194,19 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
   const hide = () => {
     mine = false;
     leave();
-    if (isOpen()) { melt('open'); setTalk([]); }
+    if (isOpen()) { melt('open'); setTalk(asked ? [asked] : []); }  // a question stays until it is answered
     report();
   };
-  let question = null;
+  let asked = null;       // the question that waits for an answer
+  let askedAt = 0;
   const submit = () => {
-    if (question && act) return;
     const message = field.value.trim();
     if (!message) return;
     field.value = '';
     fit();
     last = performance.now();
     past.scrollTop = 0;
-    tell({type: 'send', text: message, question});
+    tell({type: 'send', text: message});
     enter();
     report();
   };
@@ -224,8 +224,9 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
     click: event => {
       const pressed = event.target.closest('button');
       if (pressed?.classList.contains('choice')) {
-        if (!act && question && pressed.dataset.question === question)
-          tell({type: 'send', question, choice: Number(pressed.dataset.index)});
+        // A button that comes up right under a press was not meant.
+        if (!act && asked && pressed.dataset.question === asked.id && since(askedAt) > 700)
+          tell({type: 'send', question: asked.id, choice: Number(pressed.dataset.index)});
         return;
       }
       if (pressed === fold) hide();
@@ -318,9 +319,9 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
 
   const lines = new Map();
   function setTalk(wanted) {
-    question = wanted.find(line => line.choices)?.id || null;
+    asked = wanted.find(line => line.choices) || null;
     for (const [id, node] of lines) {
-      if (id !== question) node.querySelectorAll('.choice').forEach(button => button.remove());
+      if (id !== asked?.id) node.querySelectorAll('.choice').forEach(button => button.remove());
       if (wanted.some(line => line.id === id)) continue;
       lines.delete(id);
       node.classList.add('leaves');
@@ -331,6 +332,7 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
       let node = lines.get(id);
       if (!node) {
         node = make('li', {class: from, dir: 'auto'}, make('span', {}, text));
+        if (choices) askedAt = performance.now();
         choices?.forEach((label, index) => node.append(make('button', {
           class: 'choice', type: 'button', 'data-question': id, 'data-index': index, dir: 'auto',
         }, label)));
