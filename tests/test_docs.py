@@ -20,7 +20,7 @@ FENCE = re.compile(r"```\w*\n(.*?)```", re.S)
 UPSTREAM = set("""open close goto type click dblclick fill drag drop hover select upload check uncheck
 snapshot find eval dialog-accept dialog-dismiss resize go-back go-forward reload press keydown keyup
 screenshot pdf requests request console run-code""".split())
-ADAPTER = {"setup", "doctor", "update", "pair", "unpair", "observe", "listen", "notes", "say", "point", "replace", "diagnose", "upstream"}
+ADAPTER = {"setup", "doctor", "update", "pair", "unpair", "observe", "listen", "notes", "say", "ask", "point", "replace", "diagnose", "upstream"}
 
 
 class DocsTests(unittest.TestCase):

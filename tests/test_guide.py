@@ -205,6 +205,24 @@ class MailTests(unittest.TestCase):
             self.assertEqual(stopped.exception.code, 0)
             self.assertIn("pw say", output.getvalue())
 
+    def test_ask_options_and_timeout(self):
+        options = pw.ask_parser().parse_args(["Seat?", "--choice", "Window", "--choice", "Aisle", "--timeout", "2m"])
+        self.assertEqual((options.choice, options.timeout), (["Window", "Aisle"], 120))
+        with contextlib.redirect_stderr(io.StringIO()):
+            for args in ([], [" "], ["Seat?", "--choice", " "], ["Seat?", "--timeout", "bad"]):
+                with self.subTest(args=args), self.assertRaises(SystemExit):
+                    pw.ask_parser().parse_args(args)
+
+    def test_ask_needs_a_window_and_cleans_up_after_timeout(self):
+        def ask():
+            return self.mail.ask("Seat?", ["Window"], 0.001, contextlib.nullcontext())
+
+        self.assertEqual(self.printed(ask)[0], 1)
+        self.show()
+        code, output, _ = self.printed(ask)
+        self.assertEqual((code, json.loads(output)["status"]), (124, "timeout"))
+        self.assertFalse((self.mail.folder / "ask.json").exists())
+
     def test_say_through_main_keeps_text_after_separator(self):
         self.show()
         for argv, shown in (

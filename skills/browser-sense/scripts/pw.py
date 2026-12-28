@@ -1734,6 +1734,7 @@ Ears:
 The person, in the page (when the window is visible):
   pw notes               read what they wrote to you there
   pw say "text"          answer them there
+  pw ask "question" [--choice "answer"]... [--timeout 10m]  wait for one reply in the page
   pw point <target> <text> | pw point --clear
                          show or remove a labeled ring in this tab
 
@@ -1797,6 +1798,9 @@ def _turn(session: str | None, command: str, env: dict[str, str], effect: str | 
     with command_lock(session, command, env):
         mail = _mail(session) if session is not None and notes.acts(effect, listen.INTERACTION_COMMANDS) else None
         if mail:
+            # A custom script can drive Chrome directly, outside Playwright's input hooks.
+            if command == "run-code" and mail.asking():
+                raise NoteFirst("Wait for the person to answer pw ask before running custom code.")
             reason = mail.person_first()
             if reason:
                 raise NoteFirst(f"Not done: `{command}`. {reason} Then decide again what to do.")
@@ -1845,6 +1849,21 @@ def _custom_args(args: list[str], index: int) -> list[str]:
     ]
 
 
+def ask_parser() -> argparse.ArgumentParser:
+    def label(value: str) -> str:
+        value = value.strip()
+        if not value or len(value) > notes.SAY_LIMIT:
+            raise argparse.ArgumentTypeError(f"expected 1 to {notes.SAY_LIMIT} characters")
+        return value
+
+    parser = argparse.ArgumentParser(prog="pw ask", description="Wait for a button or a typed reply in the page.")
+    parser.add_argument("question", type=label)
+    parser.add_argument("--choice", type=label, action="append", default=[], help="add a button (repeatable)")
+    parser.add_argument("--timeout", type=listen.timeout, default=600.0, help="default 10m, 0 waits indefinitely")
+    parser.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
+    return parser
+
+
 def _main(argv: list[str] | None = None) -> int:
     source_env = dict(os.environ)
     try:
@@ -1890,15 +1909,14 @@ def _main(argv: list[str] | None = None) -> int:
             else:
                 _replace_parser().parse_args(_replace_args(custom))
             return 0
-        if command in {"listen", "notes", "say"} and not bypass and any(
+        if command in {"listen", "notes", "say", "ask"} and not bypass and any(
             arg in {"--help", "-h"} for arg in options
         ):
             custom_index = command_index(args)
             assert custom_index is not None
             custom = [arg for arg in _custom_args(args, custom_index) if arg != "--json"]
-            parser = listen.parser() if command == "listen" else (
-                notes.notes_parser() if command == "notes" else notes.say_parser()
-            )
+            parser = {"listen": listen.parser, "notes": notes.notes_parser,
+                      "say": notes.say_parser, "ask": ask_parser}[command]()
             parser.parse_args(custom)
             return 0
         tab_subcommand = None
@@ -1947,6 +1965,12 @@ def _main(argv: list[str] | None = None) -> int:
             custom_index = command_index(args)
             assert custom_index is not None
             return listen.main(_custom_args(args, custom_index), _listen_bridge(session, env))
+        if command == "ask" and not bypass:
+            custom_index = command_index(args)
+            assert custom_index is not None
+            question = ask_parser().parse_args(_custom_args(args, custom_index))
+            return _mail(session).ask(question.question, question.choice, question.timeout,
+                                      command_lock(session, command, env))
         if help_only and command not in {"notes", "say"}:
             return run_visible(args, session, env).returncode
         if command in {"notes", "say"} and not bypass:
@@ -2051,7 +2075,7 @@ def main(argv: list[str] | None = None) -> int:
         # A wait that runs out, a listener that is lost, a person who goes first: answers, not browser failures.
         expected = (_command(cleaned) == "listen" and code in {listen.EXIT_LOST, listen.EXIT_TIMEOUT}
                     or _command(cleaned) == "pair" and code == listen.EXIT_TIMEOUT
-                    or _command(cleaned) in {"notes", "say"} or code == notes.EXIT_NOTE_FIRST)
+                    or _command(cleaned) in {"notes", "say", "ask"} or code == notes.EXIT_NOTE_FIRST)
         call.finish(0 if expected else code)
         diagnostics.ACTIVE.reset(token)
         if session and code != notes.EXIT_NOTE_FIRST and _command(cleaned) != "notes" and _mail(session).unread():

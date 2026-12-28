@@ -10,6 +10,8 @@
 //   agent-<pid>.json      a command is "listening", or "waiting" while the person writes
 //   stopped.json          this command was stopped, because the person goes first
 //   browser.json          the chat is on the screen: the id of this process
+//   ask.json              one pending question, owned by the waiting command
+//   answer-<id>.json      its first reply, shared across tabs
 //   tabs.json             the pages that are open, in the order of their tabs
 const fs = require('node:fs');
 const path = require('node:path');
@@ -57,6 +59,7 @@ function createGuide(folder, recorder) {
   let filming = false;          // a video is being recorded
   let typingSince = 0;
   let unread = 0;               // notes that the agent has not read yet
+  let question = null;
   const acts = new Set();       // the calls of this command that have clicked or typed
   let Stop = Error;             // an error that Playwright passes on at once, and does not try again
   let watcher, timer, heartbeat, round;
@@ -103,7 +106,9 @@ function createGuide(folder, recorder) {
     if ([...views.values()].some(view => view.draft?.open)) for (const line of talk) line.seen = true;
     const unseen = talk.filter(line => !line.seen).length;
     for (const view of views.values()) {
-      const wanted = {mode: mode(), talk: shownIn(view), unseen};
+      const lines = shownIn(view);
+      if (question) lines.push({...question, from: 'agent'});
+      const wanted = {mode: mode(), talk: lines, unseen};
       const known = JSON.stringify(wanted);
       if (known === view.known) continue;
       view.known = known;
@@ -116,9 +121,17 @@ function createGuide(folder, recorder) {
     if (next.length) timer = setTimeout(refresh, Math.min(...next) - now + 20).unref();
   }
 
+  function pending() {
+    const ask = read('ask.json');
+    if (!Number.isInteger(ask?.pid) || ask.pid <= 0 || !alive(ask.pid) || (ask.until != null && Date.now() >= ask.until)
+        || fs.existsSync(file(`answer-${ask.id}.json`))) return null;
+    return ask;
+  }
+
   // Reads the folder again. It says all there is to know, so a missed event does no harm.
   function sort() {
     const names = fs.readdirSync(folder).sort();
+    question = names.includes('ask.json') ? pending() : null;
     const waiting = new Set(names.map(name => /^in-\d+-(.+)\.json$/.exec(name)?.[1]).filter(Boolean));
     for (const line of talk) if (line.from === 'person') line.read = !waiting.has(line.id);
     for (const name of names.filter(name => /^out-\d+-.+\.json$/.test(name))) {
@@ -172,8 +185,21 @@ function createGuide(folder, recorder) {
     if (executionContextId !== view.contextId) return;
     if (message.type === 'send' || message.active) view.last = Date.now();
     if (message.type === 'introduced') introduced = true;
-    else if (message.type === 'send') receive(view, String(message.text));
-    else if (message.type === 'draft') {
+    else if (message.type === 'send') {
+      // Recheck at delivery: a different tab may already have answered or the waiter may have died.
+      const ask = message.question && pending();
+      if (ask && ask.id === message.question) {
+        if (view.act || view.hidden) return;
+        const text = message.choice == null ? message.text.trim().slice(0, LIMIT) : ask.choices[message.choice];
+        if (!text) return;
+        write(`answer-${ask.id}.json`, {text});
+        const at = Date.now();
+        talk.push({id: ask.id, from: 'agent', text: ask.text, at, seen: true, read: true},
+          {id: crypto.randomUUID(), from: 'person', text, at, seen: true, read: true});
+        typing(false);
+        look();
+      } else if (message.choice == null) receive(view, String(message.text));
+    } else if (message.type === 'draft') {
       view.draft = {text: String(message.text).slice(0, LIMIT), open: !!message.open, focused: !!message.focused};
       if (view.act === 'keys' && !view.announces && inChat(view)) {
         view.announces = true;

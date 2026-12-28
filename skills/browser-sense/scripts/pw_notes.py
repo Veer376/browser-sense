@@ -130,6 +130,44 @@ class Mail:
     def say(self, text: str) -> None:
         self._write(f"out-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}.json", {"text": text})
 
+    def asking(self) -> bool:
+        owner = self._read(self.folder / "ask.json").get("pid")
+        return isinstance(owner, int) and owner > 0 and system.running(owner)
+
+    def ask(self, text: str, choices: list[str], timeout: float | None, lock) -> int:
+        """Publish under the session lock, then let other commands run while we wait."""
+        question = self.folder / "ask.json"
+        token = uuid.uuid4().hex
+        reply = self.folder / f"answer-{token}.json"
+        with lock:
+            if not self.on_screen():
+                print("Error: no visible browser window. Ask in the chat.", file=sys.stderr)
+                return 1
+            if self.asking():
+                print("Error: another pw ask is already waiting.", file=sys.stderr)
+                return 1
+            deadline = None if timeout is None else time.monotonic() + timeout
+            self._write(question.name, {"id": token, "pid": os.getpid(), "text": text, "choices": choices,
+                                        "until": None if timeout is None else (time.time() + timeout) * 1000})
+        try:
+            while True:
+                answer = self._read(reply).get("text")
+                if isinstance(answer, str):
+                    print(json.dumps({"status": "answer", "answer": answer}, ensure_ascii=False))
+                    return 0
+                left = LOOK_SECONDS if deadline is None else deadline - time.monotonic()
+                if left <= 0:
+                    print(json.dumps({"status": "timeout"}))
+                    return 124
+                if not self.on_screen() or self._read(question).get("id") != token:
+                    print("Error: the question is no longer on screen.", file=sys.stderr)
+                    return 1
+                time.sleep(min(left, LOOK_SECONDS))
+        finally:
+            if self._read(question).get("id") == token:
+                question.unlink(missing_ok=True)
+            reply.unlink(missing_ok=True)
+
     def forget(self) -> None:
         shutil.rmtree(self.folder, ignore_errors=True)
 

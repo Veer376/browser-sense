@@ -14,12 +14,13 @@
 | `pw observe [target]` | Timed frames on one contact sheet. See [seeing.md](seeing.md). |
 | `pw video start [file.webm]`, `pw video stop` | Records the page. See [seeing.md](seeing.md). |
 | `pw listen start`, `next`, `list`, `stop` | Wakes you when the page changes. See [listening.md](listening.md). |
+| `pw ask "Seat?" --choice Window --choice Aisle` | Wait for one button or typed reply in the page. See [Notes from the person](#notes-from-the-person). |
 | `pw notes`, `pw say "<text>"` | Reads what the person wrote to you in the page, and answers there. See [Notes from the person](#notes-from-the-person). |
 | `pw point <target> <text>`, `pw point --clear` | Shows or clears a labeled ring in the current tab. |
 | `pw pair --install`, `pw unpair` | Connects or forgets the person's own Chrome. See [logins.md](logins.md). |
 | `pw diagnose [--failures] [--limit 10] [--json]` | Your recent commands: how long each took and why it failed. |
 
-`pw listen --help`, `pw listen next --help`, `pw notes --help`, `pw say --help` and `pw point --help` work without a browser session.
+`pw listen --help`, `pw listen next --help`, `pw notes --help`, `pw say --help`, `pw ask --help` and `pw point --help` work without a browser session.
 
 ## Used most from Playwright CLI
 
@@ -91,6 +92,9 @@ In a window the person can see, every page has a gold light around it and a smal
 - All your tabs share one chat, so a note can come from a tab you are not working in. With several tabs open, `tab` and `url` say where they wrote it. `tab` is the number that page has now: in `pw run-code` it is `page.context().pages()[1]`, and looking at it there brings nothing to the front. It is `null` when that page has been closed. `url` is the address it had when they wrote.
 - **The person goes first.** A command that acts on the page (a click, typing, another address, `run-code`) does not start while a note is unread. If it is already running when they start to write, it stops before its next click or key. Both end with exit code 4, and the message says whether the command was not done or stopped halfway. While they are still writing, the command waits for them, at most a minute. Commands that only look, such as `snapshot`, still run and remind you of the note.
 - `pw listen next` returns as soon as they write, with the same JSON and exit code 0. It also works without any listener, when you only wait for the person.
+- `pw ask "Which seat?" --choice Window --choice Aisle --timeout 5m` prints e.g. `{"status":"answer","answer":"Aisle"}`. Repeat `--choice` for each button or omit it for free text. The person can always type a reply. Questions and button labels each take up to 400 characters.
+- The first reply in any tab ends the wait for all tabs. A second question or a missing window exits with code 1. Wait for the reply before using `pw run-code` (code 4 while a question is pending).
+- As with `pw listen next`, the default is 10 minutes and `--timeout 0` waits indefinitely. A timeout prints `{"status":"timeout"}` and exits with code 124. After cancellation or timeout, new messages are ordinary notes. Never treat silence as consent.
 - `pw say` shows up to 400 characters of plain text in the page. If it ends with exit code 1, nobody can see the page: say it where you two usually talk.
 - Screenshots, contact sheets, videos and snapshots never show the light or the chat.
 - `PW_GUIDE=0` in front of `pw open` leaves both out until the browser closes.

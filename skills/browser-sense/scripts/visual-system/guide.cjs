@@ -40,6 +40,8 @@ const CHAT_CSS = `
 .talk .agent{align-self:flex-end;background:#ffd95a;box-shadow:0 0 0 1px rgb(17 18 20/.18),0 5px 16px rgb(0 0 0/.22);color:#111214;border-bottom-right-radius:5px;cursor:pointer}
 .open .talk .agent,.intro .talk .agent,.melts .talk .agent{align-self:flex-start;border-bottom-right-radius:16px;border-bottom-left-radius:5px;cursor:text}
 .talk .person{align-self:flex-end;display:flex;align-items:flex-end;gap:9px;padding-right:10px;background:#111214;border-bottom-right-radius:5px}
+.choice{display:block;margin-top:6px;max-width:100%;padding:6px 12px;border-radius:12px;background:#111214;color:white;cursor:pointer;font:inherit;overflow-wrap:anywhere}
+.choice:hover,.choice:focus-visible{outline:2px solid #111214;outline-offset:1px}
 .tick{flex:none;width:17px;height:15px;color:rgb(255 255 255/.5);transition:color .3s}
 .tick path+path{stroke-dasharray:14;stroke-dashoffset:14;transition:stroke-dashoffset .3s .1s}
 .read .tick{color:#ffd95a}
@@ -195,14 +197,16 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
     if (isOpen()) { melt('open'); setTalk([]); }
     report();
   };
+  let question = null;
   const submit = () => {
+    if (question && act) return;
     const message = field.value.trim();
     if (!message) return;
     field.value = '';
     fit();
     last = performance.now();
     past.scrollTop = 0;
-    tell({type: 'send', text: message});
+    tell({type: 'send', text: message, question});
     enter();
     report();
   };
@@ -213,12 +217,17 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
       if (!inside()) before = document.activeElement;
       mine = true;
       opened = !isOpen();  // they pressed the introduction, or something the agent said
-      if (opened) show();
+      if (opened && !event.target.closest('.choice')) show();
     },
     // A button leaves the focus where it is, and the agent's keys need it for a moment.
     mousedown: event => { if (opened || held() || event.target.closest('button')) event.preventDefault(); },
     click: event => {
       const pressed = event.target.closest('button');
+      if (pressed?.classList.contains('choice')) {
+        if (!act && question && pressed.dataset.question === question)
+          tell({type: 'send', question, choice: Number(pressed.dataset.index)});
+        return;
+      }
       if (pressed === fold) hide();
       else if (pressed === send) submit();
     },
@@ -238,7 +247,7 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
       if (!over) report();
     },
   };
-  const onChat = event => handle[event.type](event);
+  const onChat = event => { if (event.isTrusted) handle[event.type](event); };
 
   // Is this the agent's next key? If both press the same one at that moment, it does not matter
   // who gets which: the agent's own comes right after, and then goes where theirs was meant to go.
@@ -309,17 +318,22 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
 
   const lines = new Map();
   function setTalk(wanted) {
+    question = wanted.find(line => line.choices)?.id || null;
     for (const [id, node] of lines) {
+      if (id !== question) node.querySelectorAll('.choice').forEach(button => button.remove());
       if (wanted.some(line => line.id === id)) continue;
       lines.delete(id);
       node.classList.add('leaves');
       setTimeout(() => node.remove(), 260);
     }
     let next = null;  // from the last to the first: older lines can come later, when the chat opens
-    for (const {id, from, text, read} of [...wanted].reverse()) {
+    for (const {id, from, text, read, choices} of [...wanted].reverse()) {
       let node = lines.get(id);
       if (!node) {
         node = make('li', {class: from, dir: 'auto'}, make('span', {}, text));
+        choices?.forEach((label, index) => node.append(make('button', {
+          class: 'choice', type: 'button', 'data-question': id, 'data-index': index, dir: 'auto',
+        }, label)));
         // One tick: sent. Two: your agent has read it.
         if (from === 'person') node.append(make('i', {class: 'tick', role: 'img'}, icon(17, 11, 'M1 5.9 4.3 9.2 11 1.6', 'M8.2 8.2 9.2 9.2 16 1.6')));
         lines.set(id, node);

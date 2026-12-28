@@ -92,6 +92,55 @@ class ChatE2E(unittest.TestCase):
 class GuideE2E(ChatE2E):
     # -- the person goes first ---------------------------------------------
 
+    def test_ask_accepts_one_choice_across_tabs(self):
+        self.ok("tab-new", self.page_url)
+        waiting = self.live.spawn("ask", "Seat?", "--choice", "Window", "--choice", "Aisle", "--timeout", "40s")
+        choice = "node => className(node) === 'choice' && text(node) === 'Aisle'"
+        try:
+            for tab in (0, 1):
+                self.eventually(lambda: self.person(f"return !!await part({choice})", tab), "missing choice")
+            self.assertEqual(self.live.run("ask", "Again?", "--timeout", "2s").returncode, 1)
+            self.assertEqual(self.live.run("run-code", "async page => 1").returncode, 4)
+            self.ok("eval", "() => window.attack(['Seat?', 'Aisle'])")
+            self.assertTrue(self.person(f"return !!await part({choice})", 1))
+            # Playwright's own mouse produces trusted events too. It must not answer.
+            self.person(f"await page.mouse.click(...await middle({choice}))", 1)
+            self.assertTrue(self.person(f"return !!await part({choice})", 1))
+            self.person(f"await click(...await middle({choice}))", 1)
+            output, error = waiting.communicate(timeout=10)
+            self.assertEqual(waiting.returncode, 0, error)
+            self.assertEqual(json.loads(output), {"status": "answer", "answer": "Aisle"})
+            for tab in (0, 1):
+                self.assertFalse(self.person("return !!await part(node => className(node) === 'choice')", tab))
+            self.assertEqual(json.loads(self.ok("notes"))["status"], "none")
+        finally:
+            if waiting.poll() is None:
+                waiting.kill()
+                waiting.communicate()
+            self.ok("tab-close", "1")
+
+    def test_ask_timeout_removes_buttons_and_restores_notes(self):
+        result = self.live.run("ask", "Continue?", "--choice", "Yes", "--timeout", "1s")
+        self.assertEqual((result.returncode, json.loads(result.stdout)), (124, {"status": "timeout"}))
+        self.eventually(lambda: "Continue?" not in str(self.look()["talk"]), "stale question")
+        self.tell("After timeout")
+        self.assertEqual(json.loads(self.ok("notes"))["notes"][0]["text"], "After timeout")
+
+    def test_ask_accepts_text_and_cancellation_restores_notes(self):
+        waiting = self.live.spawn("ask", "Which seat?", "--timeout", "40s")
+        self.eventually(lambda: "Which seat?" in str(self.look()["talk"]), "missing question")
+        self.tell("14A")
+        output, error = waiting.communicate(timeout=10)
+        self.assertEqual(waiting.returncode, 0, error)
+        self.assertEqual(json.loads(output), {"status": "answer", "answer": "14A"})
+        waiting = self.live.spawn("ask", "Continue?", "--choice", "Yes")
+        self.eventually(lambda: "Continue?" in str(self.look()["talk"]), "missing question")
+        waiting.kill()
+        waiting.communicate()
+        self.eventually(lambda: "Continue?" not in str(self.look()["talk"]), "stale question")
+        self.tell("New note")
+        self.assertEqual(json.loads(self.ok("notes"))["notes"][0]["text"], "New note")
+
     def test_a_note_comes_before_the_agents_next_step(self):
         self.tell("Not that one 👋 take the window seat")
         self.assertEqual(self.look()["talk"][-1], ["person", "Not that one 👋 take the window seat"])
