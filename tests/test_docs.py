@@ -79,6 +79,16 @@ class DocsTests(unittest.TestCase):
             with self.subTest(page=page.parent.name):
                 self.assertIn(prompt, page.read_text(encoding="utf-8"))
 
+    def test_people_hear_about_the_cookies_before_they_connect_their_chrome(self):
+        setup = (SKILL / "references/setup.md").read_text(encoding="utf-8")
+        card = setup[setup.index("Step 2 of 3"):setup.index("pw pair --install\n")]
+        page = (ROOT / "website/setup/index.html").read_text(encoding="utf-8")
+        before_the_steps = page[page.index('id="chrome"'):page.index('class="steps"')]
+        for place, text in {"card": card, "page": before_the_steps}.items():
+            with self.subTest(place=place):
+                self.assertIn("sign-in cookies of this whole Chrome profile", text)
+                self.assertRegex(text, r"\*\*skip\*\*|\"skip\"")
+
     def test_search_engines_can_find_every_page(self):
         base = "https://veer376.github.io/browser-sense/"
         listed = set(re.findall(r"<loc>(.*?)</loc>", (ROOT / "website/sitemap.xml").read_text(encoding="utf-8")))

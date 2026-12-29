@@ -59,6 +59,8 @@ Show this card **before** you run the command, because they may not see what it 
 >
 > 👉 **A page is opening in your Chrome. Do the two steps on it.** Then I can use the sites you are signed in to.
 >
+> ⚠️ I work only in my own tabs, but I could read the sign-in cookies of this whole Chrome profile. Whoever has such a cookie is signed in as you.
+>
 > This is only for websites. It doesn't change what I may do on your computer. `pw unpair` undoes it.
 >
 > Don't want this? Say **skip**. I'll use a separate browser without your logins.

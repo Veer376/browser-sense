@@ -22,6 +22,8 @@
   #mark { width: clamp(96px, 16vw, 140px); aspect-ratio: 1; margin-bottom: 16px; padding: 0; border: 0; background: none; --rim: 3.8px; }
   #mark sense-cursor { display: block; width: 100%; height: 100%; }
 
+  .know { width: 100%; margin-top: 10px; padding: 14px 20px; border-radius: 22px; border: 1.5px solid var(--day); font-size: 16px; text-align: left; }
+  .know b { color: var(--day); font-weight: 600; }
   .steps { width: 100%; display: grid; gap: 12px; margin-block: 18px 8px; text-align: left; }
   .steps li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 6px 16px; padding: 18px 20px; border-radius: 22px; background: #1b1c20; }
   .steps b { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--day); color: #111214; font-weight: 600; }
@@ -49,6 +51,7 @@
     <section id="chrome" hidden>
       <h1>Connect your Chrome</h1>
       <p class="lead">Then your agent can use the sites you are signed in to.</p>
+      <p class="know"><b>Good to know:</b> your agent works only in its own tabs, but it could read the sign-in cookies of this whole Chrome profile. Don't want that? Tell it "skip", and it gets a separate browser. <a href="../guides/playwright-extension-claude-code/#safety" target="_blank" rel="noopener">What this means</a></p>
       <ol class="steps">
         <li><b>1</b><p>Add the Playwright Extension <small>By Microsoft, free. Click "Add to Chrome" there</small></p>
           <a class="button" href="https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm" target="_blank" rel="noopener">Open its page</a></li>
@@ -56,7 +59,7 @@
           <span class="token" aria-hidden="true">…TOKEN=k3Q9…<svg viewBox="0 0 18 18"><rect x="6" y="6" width="9.5" height="9.5" rx="2"/><path d="M12 3.6V3a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v7A1.5 1.5 0 0 0 4 11.5"/></svg></span></li>
       </ol>
       <p>That's all. Your agent notices the copy and goes on. Don't paste it anywhere.</p>
-      <p class="small">No page with a token? Click the puzzle piece at the top right, then Playwright Extension.<br>Don't want this? Tell your agent "skip".</p>
+      <p class="small">No page with a token? Click the puzzle piece at the top right, then Playwright Extension.</p>
     </section>
 
     <section id="here" hidden>
