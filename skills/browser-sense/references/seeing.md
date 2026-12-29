@@ -39,7 +39,7 @@ pw observe --duration 30s --frames-per-sheet 24 --columns 4
 - The cursor is in the frames, so you can see where a click went.
 - A warning says when the frames are nearly black (protected video often is) or hardly change.
 
-**To see what your own click causes, use `--click`.** It presses the target right after the first frame. If you click first and observe afterwards, about two seconds are already gone. `observe` keeps the session busy until it is finished, so other commands wait for it.
+**To see what your own click causes, use `--click`.** It presses the target right after the first frame and takes an extra frame at the end, even for a one-second observation. This frame counts towards `--max-frames`. If you click first and observe afterwards, about two seconds are already gone. `observe` keeps the session busy until it is finished, so other commands wait for it.
 
 **To read what the page said, word for word**, also when the message is gone again, listen while you look:
 

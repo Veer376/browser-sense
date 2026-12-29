@@ -1006,6 +1006,7 @@ class ObservationTests(unittest.TestCase):
     def _options(self, **overrides):
         values = {
             "duration": 10.0,
+            "click": None,
             "every": None,
             "fps": None,
             "max_frames": 120,
@@ -1019,6 +1020,37 @@ class ObservationTests(unittest.TestCase):
         interval, count = pw._observe_schedule(self._options(duration=1.0, every=0.25))
         self.assertEqual(interval, 0.25)
         self.assertEqual(count, 4)
+
+    def test_click_adds_a_final_frame_even_for_one_interval(self):
+        self.assertEqual(pw._observe_schedule(self._options(duration=1.0)), (1.0, 1))
+        self.assertEqual(pw._observe_schedule(self._options(duration=1.0, click="e12")), (1.0, 2))
+        self.assertEqual(pw._observe_schedule(self._options(duration=1.5, click="e12")), (1.0, 3))
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js required")
+    def test_slow_first_screenshot_still_leaves_a_frame_after_the_click(self):
+        code = pw._capture_code({
+            "click": "#go", "durationMs": 1000, "intervalMs": 1000, "frameCount": 2, "framesDir": ".",
+        })
+        # Advance a fake clock during the first screenshot instead of relying on a slow browser.
+        script = """
+        let now = 0, clicked = false;
+        const pictures = [];
+        Date.now = () => now;
+        const page = {
+          locator: () => ({ count: () => 1, click: async () => { clicked = true; } }),
+          screenshot: () => { pictures.push(clicked); now += 1500; },
+          url: () => 'about:blank',
+          viewportSize: () => null
+        };
+        """ + f"({code})(page).then(result => console.log(JSON.stringify([pictures, result.frames])));"
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+        pictures, frames = json.loads(result.stdout)
+        self.assertEqual(pictures, [False, True])
+        self.assertEqual([frame["scheduledMs"] for frame in frames], [0, 1000])
+
+    def test_final_click_frame_counts_towards_the_limit(self):
+        with self.assertRaises(pw.PwError):
+            pw._observe_schedule(self._options(duration=1.0, click="e12", max_frames=1))
 
     def test_schedule_fails_before_exceeding_cap(self):
         with self.assertRaises(pw.PwError):

@@ -1269,6 +1269,8 @@ def _observe_schedule(options: argparse.Namespace) -> tuple[float, int]:
     else:
         interval = options.every if options.every is not None else 1.0
     frame_count = max(1, math.ceil((options.duration / interval) - 1e-12))
+    if options.click:
+        frame_count += 1  # Reserve the end of the observation for the result of the click.
     if options.max_frames <= 0:
         raise PwError("--max-frames must be greater than zero.")
     if frame_count > options.max_frames:
@@ -1285,6 +1287,7 @@ def _capture_code(config: dict[str, object]) -> str:
     return f"""async page => {{
   const config = {encoded};
   const deadlines = Array.from({{ length: config.frameCount }}, (_, i) => i * config.intervalMs);
+  if (config.click) deadlines[deadlines.length - 1] = config.durationMs;
   const find = target => page.locator(/^(?:f\\d+)?e\\d+$/.test(target) ? `aria-ref=${{target}}` : target);
   const locator = config.target ? find(config.target) : null;
   const button = config.click ? find(config.click) : null;
@@ -1307,7 +1310,7 @@ def _capture_code(config: dict[str, object]) -> str:
     }}
     while (next < deadlines.length) {{
       let elapsed = elapsedMs();
-      if (elapsed >= config.durationMs) {{
+      if (!button && elapsed >= config.durationMs) {{
         while (next < deadlines.length) skipped.push({{ index: next++, scheduledMs: deadlines[next - 1] }});
         break;
       }}
@@ -1315,9 +1318,14 @@ def _capture_code(config: dict[str, object]) -> str:
         await page.waitForTimeout(deadlines[next] - elapsed);
         elapsed = elapsedMs();
       }}
-      while (next + 1 < deadlines.length && elapsed >= deadlines[next + 1]) {{
+      // Keep both sides of the click even if the first screenshot takes the entire duration.
+      while ((!button || next > 0) && next + 1 < deadlines.length && elapsed >= deadlines[next + 1]) {{
         skipped.push({{ index: next, scheduledMs: deadlines[next] }});
         next += 1;
+      }}
+      if (clicking && next === deadlines.length - 1) {{
+        const missed = await clicking;
+        if (missed) throw new Error('the click failed: ' + missed.message);
       }}
       const scheduledMs = deadlines[next];
       const startedMs = elapsedMs();
@@ -1345,8 +1353,6 @@ def _capture_code(config: dict[str, object]) -> str:
       // Not awaited: the frames that follow are the point.
       if (button && !clicking) clicking = button.click({{ timeout: 5000 }}).then(() => null, reason => reason);
     }}
-    const missed = await clicking;
-    if (missed) throw new Error('the click failed: ' + missed.message);
   }} catch (caught) {{
     error = caught instanceof Error ? caught.message : String(caught);
   }}
