@@ -54,7 +54,7 @@ Guides: [your own signed-in Chrome](https://veer376.github.io/browser-sense/guid
 
 ## Good to know
 
-- **Your logins.** In your own Chrome, your agent works only in its own tabs. But it could read the sign-in cookies of that whole Chrome profile, and whoever has such a cookie is signed in as you. Say "skip" during setup to keep it out, or [give it a profile of its own](skills/browser-sense/references/logins.md).
+- **Your logins.** With Microsoft's [Playwright Extension](https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm), your agent works in your own Chrome, only in its own tabs. But it could read the sign-in cookies of that whole Chrome profile, and whoever has such a cookie is signed in as you. Say "skip" during setup to keep it out, or [give it a profile of its own](skills/browser-sense/references/logins.md).
 - **Your data.** browser-sense sends nothing about you or your pages. What your agent looks at goes to the company behind it, such as Anthropic or OpenAI. [More about security](SECURITY.md)
 - **Waiting.** Claude Code and Antigravity sleep until something happens, so waiting costs no tokens. In Codex, the command waits. Keep the page open and the computer awake.
 - **Windows and Linux.** Every change is tested on both, but I work on a Mac. [Tell me](https://github.com/Veer376/browser-sense/issues/new?template=bug_report.yml) if something is off.
@@ -63,7 +63,7 @@ Guides: [your own signed-in Chrome](https://veer376.github.io/browser-sense/guid
 <summary><b>How is it different from Playwright, Claude in Chrome and others?</b></summary>
 <br>
 
-It is built on Microsoft's [Playwright CLI](https://github.com/microsoft/playwright-cli), and nearly all of its commands still work. browser-sense adds the setup, the waiting, the buttons, the chat in the page, and a separate session for each conversation.
+It is built on Microsoft's [Playwright CLI](https://github.com/microsoft/playwright-cli), and nearly all of its commands still work. browser-sense adds the setup, the waiting, the buttons, the chat in the page, and a separate session for each conversation. It began as a copy of the `playwright` skill in [openai/skills](https://github.com/openai/skills).
 
 | | How it waits |
 |---|---|
