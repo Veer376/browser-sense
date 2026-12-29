@@ -31,6 +31,7 @@ pw observe --duration 30s --frames-per-sheet 24 --columns 4
 ```
 
 - Aim for 8 to 12 frames. They stay large enough to read, and you see the order at a glance.
+- When observing one element, `pw observe` scrolls it into view as needed before each frame, even after a click elsewhere. A hidden element gives a "target is not visible" error.
 - Each cell shows its frame number and the time it was taken. Frames that would be late are skipped, not taken in a rush.
 - If a click opens a new page in the same tab, frame times still count from the start of the observation.
 - Defaults: 10 seconds, 1 second apart, at most 120 frames, 24 frames per sheet in 4 columns.

@@ -1333,6 +1333,9 @@ def _capture_code(config: dict[str, object]) -> str:
       if (locator) {{
         const count = await locator.count();
         if (count !== 1) throw new Error(count === 0 ? 'target detached or not found' : `target is ambiguous (${{count}} matches)`);
+        if (!(await locator.isVisible())) throw new Error('target is not visible');
+        // A click elsewhere can scroll the target away between frames.
+        await locator.scrollIntoViewIfNeeded({{ timeout: 5000 }});
         bounds = await locator.boundingBox();
         if (!bounds) throw new Error('target is not visible');
       }}

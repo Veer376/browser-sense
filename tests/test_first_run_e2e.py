@@ -279,6 +279,35 @@ class FirstRunE2E(unittest.TestCase):
         self.assertFalse(yellow[-1], "the message is gone again")
         self.assertIn("nothing to click", self.pw("observe", "--click", "#nope", "--duration", "1s", code=1))
 
+    def test_observe_scrolls_back_to_the_target_after_a_distant_click(self):
+        self.pw("setup", "--json")  # pictures need Pillow
+        (self.root / "low.html").write_text(
+            '<div style="height:200vh"></div>'
+            '<div id="low" style="width:120px;height:80px;background:blue"></div>'
+            '<div style="height:200vh"></div>'
+            '<button id="far" onclick="document.querySelector(\'#low\').style.width=\'160px\'">Resize</button>',
+            encoding="utf-8",
+        )
+        self.open("open", self.serve(self.root) + "/low.html")
+        report = json.loads(self.pw("observe", "#low", "--click", "#far", "--duration", "3s", "--json"))
+        manifest = json.loads(Path(report["manifest"]).read_text(encoding="utf-8"))
+        frames = manifest["frames"]
+        self.assertEqual(frames[0]["bounds"]["width"], 120)
+        self.assertEqual(frames[-1]["bounds"]["width"], 160)
+        for frame in frames:
+            bounds = frame["bounds"]
+            self.assertGreaterEqual(bounds["y"], 0)
+            self.assertLessEqual(bounds["y"] + bounds["height"], manifest["viewport"]["height"])
+
+    def test_observe_explains_when_the_target_is_hidden(self):
+        self.pw("setup", "--json")
+        (self.root / "hidden.html").write_text(
+            '<div id="hidden" style="visibility:hidden">Hidden</div>', encoding="utf-8",
+        )
+        self.open("open", self.serve(self.root) + "/hidden.html")
+        error = self.pw("observe", "#hidden", "--duration", "1s", code=1)
+        self.assertIn("target is not visible", error)
+
     def test_observe_keeps_time_when_a_click_navigates(self):
         (self.root / "start.html").write_text('<a id="link" href="end.html">Next</a>', encoding="utf-8")
         (self.root / "end.html").write_text("Arrived", encoding="utf-8")
