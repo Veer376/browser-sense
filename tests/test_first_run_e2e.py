@@ -299,6 +299,22 @@ class FirstRunE2E(unittest.TestCase):
             self.assertGreaterEqual(bounds["y"], 0)
             self.assertLessEqual(bounds["y"] + bounds["height"], manifest["viewport"]["height"])
 
+    def test_observe_scrolls_to_a_target_that_never_stands_still(self):
+        self.pw("setup", "--json")
+        (self.root / "moving.html").write_text(
+            "<style>html { scroll-behavior: smooth } @keyframes move { to { transform: translateX(200px) } }"
+            "#ball { width: 80px; height: 80px; background: blue; animation: move 1s infinite alternate }</style>"
+            '<div style="height:300vh"></div><div id="ball"></div><div style="height:300vh"></div>',
+            encoding="utf-8",
+        )
+        self.open("open", self.serve(self.root) + "/moving.html")
+        report = json.loads(self.pw("observe", "#ball", "--duration", "2s", "--fps", "2", "--json"))
+        manifest = json.loads(Path(report["manifest"]).read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(manifest["frames"]), 2)
+        for frame in manifest["frames"]:
+            self.assertGreaterEqual(frame["bounds"]["y"], 0)
+            self.assertLess(frame["bounds"]["y"], manifest["viewport"]["height"])
+
     def test_observe_explains_when_the_target_is_hidden(self):
         self.pw("setup", "--json")
         (self.root / "hidden.html").write_text(

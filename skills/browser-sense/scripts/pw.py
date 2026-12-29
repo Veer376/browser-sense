@@ -1334,8 +1334,15 @@ def _capture_code(config: dict[str, object]) -> str:
         const count = await locator.count();
         if (count !== 1) throw new Error(count === 0 ? 'target detached or not found' : `target is ambiguous (${{count}} matches)`);
         if (!(await locator.isVisible())) throw new Error('target is not visible');
-        // A click elsewhere can scroll the target away between frames.
-        await locator.scrollIntoViewIfNeeded({{ timeout: 5000 }});
+        // A click elsewhere can scroll the target away between frames. Playwright's own scrolling
+        // waits until the target stands still, and a moving one is what people observe.
+        await locator.evaluate(node => {{
+          const before = node.getBoundingClientRect().top;
+          node.scrollIntoView({{ block: 'nearest', inline: 'nearest', behavior: 'instant' }});
+          const {{ top, height }} = node.getBoundingClientRect();
+          // It was out of sight. In the middle, a header that stays at the top does not cover it.
+          if (top !== before && height < innerHeight) node.scrollIntoView({{ block: 'center', inline: 'nearest', behavior: 'instant' }});
+        }});
         bounds = await locator.boundingBox();
         if (!bounds) throw new Error('target is not visible');
       }}
