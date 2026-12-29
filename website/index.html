@@ -108,6 +108,7 @@
     .film.wide { display: none; }
     .film.tall { display: block; }
     .launch .button { position: static; margin-top: 14px; background: var(--ink); color: var(--paper); }
+    .dark .launch .button { background: #fff; color: #111214; }
   }
 </style>
 </head>
@@ -162,7 +163,7 @@
         <video class="film tall" width="864" height="1080" poster="media/film-phone.jpg" muted loop playsinline controls preload="none" aria-label="The film. You sign up on a page, and your agent carries on by itself. Before, you had to tell it. It ends with: Give your agent ears.">
           <source src="media/film-phone.mp4" type="video/mp4">
         </video>
-        <button class="button" id="aloud"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v5h3l4 3.3V4.2l-4 3.3zM13.5 7.3a4 4 0 0 1 0 5.4M15.8 5a7.2 7.2 0 0 1 0 10"/></svg>Play with sound</button>
+        <button class="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v5h3l4 3.3V4.2l-4 3.3zM13.5 7.3a4 4 0 0 1 0 5.4M15.8 5a7.2 7.2 0 0 1 0 10"/></svg>Play with sound</button>
       </figure>
       <figure class="waits">
         <div class="wait">
@@ -182,15 +183,16 @@
     <div class="wrap sense">
       <div class="intro">
         <h2>Buttons it makes itself</h2>
-        <p>Your agent has written a mail. Next to the draft it puts its own buttons: “Send it”, “Shorter”, or whatever fits. You press one or write a few words, and it carries on. The website can’t press them.</p>
+        <p>Your agent has written an email. Next to the draft it puts its own buttons: “Send it”, “Shorter”, or whatever fits. You press one or write a few words, and it carries on. The website can’t press them.</p>
       </div>
-      <figure id="buttons">
-        <video class="film wide" width="1600" height="900" poster="media/card.jpg" muted loop playsinline controls preload="none" aria-label="Your agent writes a mail. Before, it asked in the chat and you went back there to answer. Now its own buttons appear next to the draft. You press Shorter, then Send it, and your agent sends the mail.">
+      <figure class="launch" id="buttons">
+        <video class="film wide" width="1600" height="900" poster="media/card.jpg" muted loop playsinline controls preload="none" aria-label="Your agent writes an email. Before, it asked in the chat and you went back there to answer. Now its own buttons appear next to the draft. You press Shorter, then Send it, and your agent sends the email.">
           <source src="media/card.mp4" type="video/mp4">
         </video>
-        <video class="film tall" width="864" height="1080" poster="media/card-phone.jpg" muted loop playsinline controls preload="none" aria-label="Your agent writes a mail. Before, it asked in the chat and you went back there to answer. Now its own buttons appear next to the draft. You press Shorter, then Send it, and your agent sends the mail.">
+        <video class="film tall" width="864" height="1080" poster="media/card-phone.jpg" muted loop playsinline controls preload="none" aria-label="Your agent writes an email. Before, it asked in the chat and you went back there to answer. Now its own buttons appear next to the draft. You press Shorter, then Send it, and your agent sends the email.">
           <source src="media/card-phone.mp4" type="video/mp4">
         </video>
+        <button class="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v5h3l4 3.3V4.2l-4 3.3zM13.5 7.3a4 4 0 0 1 0 5.4M15.8 5a7.2 7.2 0 0 1 0 10"/></svg>Play with sound</button>
         <figcaption>A made-up mail page. The real buttons look the same.</figcaption>
       </figure>
     </div>
@@ -399,14 +401,24 @@ Keep it short: show me only its step cards, one at a time.</pre>
   }, { threshold: 0.4 });
   if (!calm) for (const film of document.querySelectorAll('.film')) films.observe(film);
 
-  // The film runs without a sound, until you want to hear it.
-  el('aloud').addEventListener('click', () => {
-    const film = [...document.querySelectorAll('.launch video')].find(one => one.offsetWidth);
-    Object.assign(film, { muted: false, loop: false, currentTime: 0 });
-    film.play();
-    el('aloud').hidden = true;
-    film.addEventListener('ended', () => { el('aloud').hidden = false; }, { once: true });
-  });
+  // Both films run without a sound, until you want to hear one. Only one of them is loud at a time.
+  for (const figure of document.querySelectorAll('.launch')) {
+    const aloud = figure.querySelector('.button'), sizes = figure.querySelectorAll('video');
+    aloud.addEventListener('click', () => {
+      const film = [...sizes].find(one => one.offsetWidth);
+      Object.assign(film, { muted: false, loop: false, currentTime: 0 });
+      film.play();
+      aloud.hidden = true;
+    });
+    for (const film of sizes) {
+      film.addEventListener('ended', () => { aloud.hidden = false; });
+      film.addEventListener('volumechange', () => {
+        film.loop = film.muted;
+        aloud.hidden = !film.muted;
+        if (!film.muted) for (const other of document.querySelectorAll('.film')) if (other !== film) other.muted = true;
+      });
+    }
+  }
 }
 </script>
 </body>
