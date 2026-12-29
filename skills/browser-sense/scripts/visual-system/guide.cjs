@@ -14,7 +14,7 @@ const CSS = `
 .flare.on{animation:flare 1.15s ease-out}
 iframe{position:absolute;right:0;bottom:0;width:min(372px,100%);height:0;max-height:min(560px,66%);color-scheme:light;pointer-events:none}
 .open .corner,.intro .corner,.speaks .corner{pointer-events:auto}
-.beside{right:auto;bottom:auto;width:min(344px,100%);max-height:none;visibility:hidden}
+.beside{right:auto;bottom:auto;width:320px;max-width:100%;max-height:none;visibility:hidden}
 .beside.on{visibility:visible;pointer-events:auto}
 .button{position:absolute;right:16px;bottom:16px;width:48px;height:48px;display:grid;place-items:center;border-radius:50% 50% 14px 50%;background:#111214;box-shadow:0 0 0 1px rgb(255 255 255/.14),0 5px 20px rgb(74 34 0/.34),0 0 24px rgb(255 176 32/.6);pointer-events:auto;cursor:pointer;outline:none;animation:pop .34s cubic-bezier(.3,1.5,.5,1) both;transition:box-shadow .2s}
 .button:hover,.button:focus-visible{box-shadow:0 0 0 1.5px #ffd95a,0 5px 20px rgb(74 34 0/.34),0 0 30px 3px rgb(255 190 50/.8)}
@@ -79,35 +79,38 @@ button{outline:none}
 `;
 
 // The card with the agent's own buttons, next to something on the page. Its parts are ready-made, so
-// an agent only names them, and what it writes is always text.
+// an agent only names them, and what it writes is always text. It is as large as the text it belongs to:
+// one em is the size of that text, and the numbers here are pixels next to a text of 14.
+const em = pixels => `${+(pixels / 14).toFixed(3)}em`;
 const CARD_CSS = `
 @property --turn{syntax:'<angle>';inherits:true;initial-value:0deg}
 :root{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
-.card{position:relative;isolation:isolate;margin:14px;padding:12px 14px 14px;font:500 14px/1.45 system-ui,-apple-system,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;animation:rise .34s cubic-bezier(.2,.8,.3,1) both}
-.card::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:18px;background:#111214}
-.card::before{content:"";position:absolute;z-index:-2;inset:-2px;border-radius:20px;filter:drop-shadow(0 0 7px rgb(255 150 24/.6));background:conic-gradient(from var(--turn),#ff8a00,#ffb020 12%,#ffd95a 24%,#fffbe8 33%,#ffd95a 42%,#ffb020 58%,#ff9f1c 74%,#ffd95a 88%,#ff8a00)}
-.who{display:flex;align-items:center;gap:7px;height:22px;margin-bottom:6px;font-size:12px;color:rgb(255 255 255/.66)}
-.who>svg{width:14px;height:14px;flex:none}
+.card{position:relative;isolation:isolate;margin:14px;padding:${em(12)} ${em(13)} ${em(13)};font:500 1em/1.45 system-ui,-apple-system,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;animation:rise .34s cubic-bezier(.2,.8,.3,1) both}
+.card::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:${em(16)};background:#111214}
+.card::before{content:"";position:absolute;z-index:-2;inset:-2px;border-radius:${em(18)};filter:drop-shadow(0 0 7px rgb(255 150 24/.6));background:conic-gradient(from var(--turn),#ff8a00,#ffb020 12%,#ffd95a 24%,#fffbe8 33%,#ffd95a 42%,#ffb020 58%,#ff9f1c 74%,#ffd95a 88%,#ff8a00)}
+.who{display:flex;align-items:center;gap:${em(6)};height:${em(20)};margin-bottom:${em(5)};color:rgb(255 255 255/.66)}
+.who span{font-size:${em(12)}}
+.who>svg{width:${em(13)};height:${em(13)};flex:none}
 .who .rim{display:none}
 .who .ink{fill:#ffd95a}
-.close{margin:0 -6px 0 auto;width:28px;height:22px;padding:4px 7px;border-radius:8px;cursor:pointer}
+.close{margin:0 ${em(-6)} 0 auto;width:${em(26)};height:${em(20)};padding:${em(4)} ${em(7)};border-radius:${em(7)};cursor:pointer}
 .close svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .close:hover,.close:focus-visible{background:rgb(255 255 255/.14);color:#fff}
-p{margin-bottom:11px;overflow-wrap:anywhere;white-space:pre-wrap}
+p{margin-bottom:${em(10)};overflow-wrap:anywhere;white-space:pre-wrap}
 .card>:last-child{margin-bottom:0}
-.buttons{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
-.press{min-height:36px;max-width:100%;padding:8px 14px;border-radius:12px;background:rgb(255 255 255/.14);font-weight:600;overflow-wrap:anywhere;cursor:pointer;transition:background .2s,opacity .2s}
+.buttons{display:flex;flex-wrap:wrap;gap:${em(6)};margin-bottom:${em(8)}}
+.press{max-width:100%;padding:${em(6)} ${em(12)};border-radius:${em(10)};background:rgb(255 255 255/.14);font-weight:600;overflow-wrap:anywhere;cursor:pointer;transition:background .2s,opacity .2s}
 .press:first-child{background:#ffd95a;color:#111214}
 .press:hover{background:rgb(255 255 255/.22)}
 .press:first-child:hover{background:#ffe588}
 .press:focus-visible,.press.chosen{box-shadow:0 0 0 2px #111214,0 0 0 4px #ffd95a}
 .line{position:relative}
-input{display:block;width:100%;padding:9px 40px 9px 13px;border-radius:12px;background:rgb(255 255 255/.08);box-shadow:inset 0 0 0 1px rgb(255 255 255/.13);outline:none;caret-color:#ffd95a;cursor:text}
+input{display:block;width:100%;padding:${em(7)} ${em(36)} ${em(7)} ${em(12)};border-radius:${em(10)};background:rgb(255 255 255/.08);box-shadow:inset 0 0 0 1px rgb(255 255 255/.13);outline:none;caret-color:#ffd95a;cursor:text}
 input::placeholder{color:rgb(255 255 255/.52)}
 input:focus{box-shadow:inset 0 0 0 1.5px #ffd95a}
-.go{position:absolute;right:5px;top:50%;width:30px;height:30px;margin-top:-15px;display:grid;place-items:center;border-radius:9px;cursor:pointer}
-.go svg{width:17px;height:17px;transform:rotate(90deg)}
+.go{position:absolute;right:${em(4)};top:50%;width:${em(27)};height:${em(27)};margin-top:${em(-13.5)};display:grid;place-items:center;border-radius:${em(8)};cursor:pointer}
+.go svg{width:${em(16)};height:${em(16)};transform:rotate(90deg)}
 .go .rim{display:none}
 .go .ink{fill:rgb(255 255 255/.5)}
 .go:hover,.go:focus-visible{background:rgb(255 255 255/.12)}
@@ -430,6 +433,19 @@ function attachGuide({css, chatCss, cardCss, shape, words, limit, binding, pause
     tell({type: 'press', id: offer.id, input: offer.input?.value.trim() || '', ...answer});
     return true;
   };
+  // The size of the text that people read there: the one with the most letters. A title is not it.
+  const textSize = element => {
+    const sizes = new Map();
+    for (const node of [element, ...element.querySelectorAll('*')].slice(0, 400)) {
+      const letters = [...node.childNodes].reduce((sum, child) => sum + (child.nodeType === 3 ? child.data.trim().length : 0), 0)
+        || (/^(INPUT|TEXTAREA)$/.test(node.nodeName) ? node.value.length : 0);
+      if (!letters) continue;
+      const size = parseFloat(getComputedStyle(node).fontSize);
+      sizes.set(size, (sizes.get(size) || 0) + letters);
+    }
+    const [most] = [...sizes].sort((a, b) => b[1] - a[1])[0] || [parseFloat(getComputedStyle(element).fontSize)];
+    return Math.min(16, Math.max(13, most || 14));
+  };
   const placesOf = at => { try { return at ? document.querySelectorAll(at) : []; } catch { return []; } };
   function drawCard({id, at, parts}, element) {
     const inner = beside.contentDocument;
@@ -456,6 +472,9 @@ function attachGuide({css, chatCss, cardCss, shape, words, limit, binding, pause
       node.append(make('div', {class: 'line'}, input, go));
     }
     fillCard(inner, node);
+    const size = textSize(element);
+    node.style.fontSize = size + 'px';
+    beside.style.width = Math.round(size * 292 / 14) + 2 * AROUND + 'px';
     offer = {id, at, element, node, who, input, born: performance.now(), seen: null, lostAt: 0};
     placeCard();
     tellCard(id, 'shown');

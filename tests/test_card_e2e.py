@@ -136,6 +136,15 @@ class CardE2E(ChatE2E):
         self.ok("goto", self.live.base + "/guide.html")
         self.assertEqual(self.heard()[0], 3, "another page came")
 
+    def test_it_is_as_large_as_the_text_next_to_it(self):
+        sizes = []
+        for pixels in (11, 14, 18):
+            self.ok("eval", f"() => {{ document.body.style.fontSize = '{pixels}px'; }}")
+            self.show()
+            sizes.append(self.person(f"""const {{object}} = await cdp.send('DOM.resolveNode', {{backendNodeId: (await part({CARD})).backendNodeId}});
+                return (await cdp.send('Runtime.callFunctionOn', {{objectId: object.objectId, functionDeclaration: 'function() {{ return this.style.fontSize }}'}})).result.value"""))
+        self.assertEqual(sizes, ["13px", "14px", "16px"], "it follows the page, but stays readable")
+
     def test_it_says_why_there_is_no_card(self):
         for args, word in ((("--at", "#nope"), "not found"), (("--at", ".row"), "ambiguous"), (("--at", "#sent"), "not visible"), ((), "--at")):
             result = self.live.run("card", *args, "--button", "Yes")

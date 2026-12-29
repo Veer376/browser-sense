@@ -81,7 +81,7 @@ pw card draft --text "Shorter now. Better?" --button "Send it" --button "Undo"
 - **A button does nothing by itself.** You do what it says, for example `pw click` on the website's own Send. A press is a yes to what was on the page at that moment, and to nothing else. Look at the page again before you send, pay or delete, and ask again if it has changed.
 - Only the person can press it. A website can see that something is there, but it cannot read it or press it.
 - `"status": "closed"` means they have closed the card. Take that as a no, and do not show it again unasked.
-- The card stays next to its target when the page moves or draws it again. Exit code 3 with `"reason": "gone"` means the target has left the page before they pressed anything. Remove a card that is no longer needed: `pw card --clear`.
+- The card is as large as the text it belongs to, and it stays next to its target when the page moves or draws it again. Exit code 3 with `"reason": "gone"` means the target has left the page before they pressed anything. Remove a card that is no longer needed: `pw card --clear`.
 - There is one card at a time. It does not work next to something inside a frame, or while the website shows a dialog. For a question that belongs to nothing on the page, use `pw ask`.
 
 ## Uploads
