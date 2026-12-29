@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playwright Extension + Claude Code: use your own Chrome</title>
+<meta name="description" content="Let Claude Code work in the Chrome you are signed in to. Setup with Playwright CLI or MCP, the token, what the agent can read, and fixes for errors.">
+<link rel="canonical" href="https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/">
+<meta property="og:title" content="Playwright Extension + Claude Code: use your own Chrome">
+<meta property="og:description" content="Let Claude Code work in the Chrome you are signed in to. Setup with Playwright CLI or MCP, the token, what the agent can read, and fixes for errors.">
+<meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../site.css">
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to use your own signed-in Chrome with Claude Code and the Playwright Extension", "description": "Let Claude Code work in the Chrome you are signed in to. Setup with Playwright CLI or MCP, the token, what the agent can read, and fixes for errors.", "datePublished": "2026-12-29", "url": "https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}}</script>
+</head>
+<body>
+
+<header class="top wrap">
+  <a class="name" href="../../"><img src="../../favicon.svg" width="24" height="24" alt="">browser-sense</a>
+  <nav><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+</header>
+
+<main class="wrap">
+<article>
+<h1>How to use your own signed-in Chrome with Claude Code and the Playwright Extension</h1>
+<p>Install Microsoft’s <a href="https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm">Playwright Extension</a> in Chrome and give Claude Code the Playwright CLI. After one command, Claude opens its own tabs in your Chrome, where you are already signed in. You don’t have to give it any password.</p>
+<pre tabindex="0"><code>npm install -g @playwright/cli@latest
+playwright-cli install --skills=claude
+playwright-cli attach --extension=chrome --session=work</code></pre>
+<p>The rest of this page explains each step, what the agent can reach, and what to do when it does not connect.</p>
+
+<h2 id="which-way">Which way fits you?</h2>
+<p>There are four ways to let Claude Code into your own Chrome.</p>
+<div class="table" tabindex="0" role="region" aria-label="Four ways to use your own Chrome"><table>
+<thead><tr><th>Way</th><th>Take it when</th><th>What to know</th></tr></thead>
+<tbody>
+<tr><td><a href="https://code.claude.com/docs/en/chrome">Claude in Chrome</a></td><td>You use only Claude Code and want the least setup. Start it with <code class="keep">claude --chrome</code>.</td><td>Needs a paid Claude plan. It does not work with an API key or in WSL.</td></tr>
+<tr><td><b>Playwright Extension with Playwright CLI</b></td><td>You use Claude Code, Codex or another agent that can run commands.</td><td>Needs Node.js 20 or newer. Microsoft suggests the CLI for coding agents, because it uses fewer tokens than MCP.</td></tr>
+<tr><td>Playwright Extension with Playwright MCP</td><td>You already work with MCP servers.</td><td>The same extension and the same token.</td></tr>
+<tr><td><a href="https://playwright.dev/agent-cli/commands/attach">Remote debugging</a></td><td>You want no extension.</td><td>You switch it on at <code>chrome://inspect/#remote-debugging</code>. It reaches the whole browser, not only some tabs.</td></tr>
+</tbody></table></div>
+
+<h2 id="setup">Set it up with Playwright CLI</h2>
+<h3>1. Install the CLI and its skill</h3>
+<pre tabindex="0"><code>npm install -g @playwright/cli@latest
+playwright-cli install --skills=claude</code></pre>
+<p>Run the second line in your project. It puts Microsoft’s instructions for the agent into <code>.claude/skills/playwright-cli</code>. Add <code>-g</code> to have them in every project. For Codex, use <code>--skills=agents</code>.</p>
+<h3>2. Add the extension to Chrome</h3>
+<p>Open the <a href="https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm">Playwright Extension in the Chrome Web Store</a> and click <b>Add to Chrome</b>. Its older name was Playwright MCP Bridge. Do this in the Chrome profile that has your sign-ins.</p>
+<h3>3. Connect</h3>
+<pre tabindex="0"><code>playwright-cli attach --extension=chrome --session=work</code></pre>
+<p>A page opens in Chrome. Pick the tabs the agent may use, or pick nothing and it gets a new blank tab. Then click <b>Allow</b>. The agent’s tabs sit in a tab group called <b>work</b>.</p>
+<h3>4. Give Claude a task</h3>
+<blockquote><p>Use playwright-cli with the session “work”, which is attached to my own Chrome. Open my orders page and tell me which orders are still open. Click nothing. Then detach.</p></blockquote>
+<h3>5. Disconnect</h3>
+<pre tabindex="0"><code>playwright-cli -s=work detach                # the tabs stay open
+playwright-cli -s=work detach --close-tabs   # the tabs close too</code></pre>
+<p>Use <code>detach</code> for your own Chrome. <code>close</code> is for browsers that the CLI started itself.</p>
+
+<h2 id="does-it-work">Does it really use my sign-in?</h2>
+<p>We tried it with a small practice site that remembers a sign-in with a cookie. We signed in once in our normal Chrome. Then the same command looked at the same page in two browsers.</p>
+<p>In a separate browser, started with <code>playwright-cli open</code>:</p>
+<pre tabindex="0"><code>- heading "Please sign in" [level=1] [ref=e2]
+- link "Sign in" [ref=e3]</code></pre>
+<p>In our own Chrome, connected with <code>attach --extension=chrome</code>:</p>
+<pre tabindex="0"><code>- heading "Welcome back, Sam" [level=1] [ref=e2]
+- button "New order" [ref=e3]</code></pre>
+<p>Then we gave Claude Code the same task. It attached, opened the page, answered “You’re signed in, as Sam” and detached, in 15 seconds.</p>
+
+<h2 id="token">Skip the approval page with the Playwright Extension token</h2>
+<p>Without a token you click <b>Allow</b> for each new connection. With it, the agent connects by itself.</p>
+<ol>
+<li>Click the extension’s icon in Chrome. The page <b>Manage clients</b> opens.</li>
+<li>Under <b>Token</b>, copy the line that starts with <code>PLAYWRIGHT_MCP_EXTENSION_TOKEN=</code>.</li>
+<li>Put <code>export</code> in front of it, for example in your shell profile, and start Claude Code after that:</li>
+</ol>
+<pre tabindex="0"><code>export PLAYWRIGHT_MCP_EXTENSION_TOKEN=your-token</code></pre>
+<p>Each Chrome profile has its own token. A connection with a token starts with a new blank tab.</p>
+<p><b>Treat the token like a password.</b> Whoever has it on your computer can connect without asking you. Keep it out of the chat and out of Git. <b>Rotate token</b> on the same page makes the old one useless.</p>
+
+<h2 id="mcp">Use the Playwright Extension with Playwright MCP</h2>
+<p>If the token is already in your environment, this adds the server to your project without writing the token into the file:</p>
+<pre tabindex="0"><code>claude mcp add --scope project playwright-extension \
+  -e 'PLAYWRIGHT_MCP_EXTENSION_TOKEN=${PLAYWRIGHT_MCP_EXTENSION_TOKEN}' \
+  -- npx -y @playwright/mcp@latest --extension</code></pre>
+<p>Keep the single quotes. They put the name of the variable into <code>.mcp.json</code>, and Claude Code fills in the value when it starts. Without a token, leave out the line with <code>-e</code> and click <b>Allow</b> in Chrome.</p>
+
+<h2 id="safety">What can the agent see in my Chrome?</h2>
+<p>More than you might expect. The extension’s own approval page warns that you open the entire browser to the client, with your signed-in sessions and cookies.</p>
+<ul>
+<li><b>It can control</b> only the tabs you picked, the tabs it opened, and the tabs you drag into its group.</li>
+<li><b>It can read cookies from your whole profile.</b> In our test, <code>playwright-cli cookie-list</code> showed the practice site’s sign-in cookie. Whoever has such a cookie is signed in as you.</li>
+<li><b>It cannot change cookies.</b> <code>cookie-set</code> was refused.</li>
+<li><b>What the agent reads goes to the company behind it</b>, for example Anthropic or OpenAI.</li>
+</ul>
+<p>The safest setup is a second Chrome profile that is signed in only to the sites the agent needs. Install the extension there and name the profile’s folder when you connect:</p>
+<pre tabindex="0"><code>playwright-cli attach --extension=chrome --profile-dir-name="Profile 2"</code></pre>
+<p>You find the folder’s name at <code>chrome://version</code>, as the last part of <b>Profile Path</b>. Also tell the agent what it must ask you about first, such as sending, buying or deleting.</p>
+
+<h2 id="errors">When the Playwright Extension does not connect</h2>
+<div class="table" tabindex="0" role="region" aria-label="Errors and fixes"><table>
+<thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td><code>Playwright Extension not found in "…/Default"</code></td><td>The CLI looks in the profile folder called <code>Default</code>. Install the extension there, or add <code>--profile-dir-name</code> with the folder that has it.</td></tr>
+<tr><td><code>Invalid token provided.</code></td><td>The token was rotated, or it belongs to another profile. Copy it again from the profile you connect to.</td></tr>
+<tr><td>The message says that the client uses an unsupported protocol version</td><td>Update the CLI: <code>npm install -g @playwright/cli@latest</code>. Chrome updates the extension by itself.</td></tr>
+<tr><td>Nothing happens after <code>attach</code></td><td>The approval page waits in Chrome, maybe behind another window. Click <b>Allow</b> there.</td></tr>
+<tr><td>The connection to one page breaks again and again</td><td>Another extension puts its own frame into that page, and Chrome then removes Playwright. Set that extension’s <b>Site access</b> to <b>On click</b>.</td></tr>
+<tr><td><code>Not allowed</code> when uploading a file</td><td>Open <code>chrome://extensions</code>, choose <b>Details</b> at Playwright Extension, and switch on <b>Allow access to file URLs</b>.</td></tr>
+<tr><td>Chrome jumps in front of your work</td><td>Set <code>PLAYWRIGHT_MCP_BACKGROUND=1</code> before you connect. The agent’s tabs then stay in the background.</td></tr>
+</tbody></table></div>
+
+<h2 id="browser-sense">The shorter way: browser-sense</h2>
+<p><a href="https://github.com/Veer376/browser-sense">browser-sense</a> is the free, open-source skill this website is about. It is built on Playwright CLI and the same extension, and works with Claude Code, Codex and Antigravity. It adds what we missed:</p>
+<ul>
+<li>Claude does the setup. You click <b>Add to Chrome</b> and copy the token once. It never goes through the chat.</li>
+<li>When a site wants a new sign-in, you sign in and <a href="../manual-login-and-resume/">Claude notices and carries on</a>. You do not go back to type “done”. In Codex the command waits, but it does not wake the session.</li>
+<li>A gold light shows where the agent is working, and a small chat in the page lets you correct it.</li>
+<li>It can <a href="../claude-code-watch-webpage/">wait until a page changes</a>, for example until a build is finished, without looking again and again.</li>
+</ul>
+<p>The safety part above counts for browser-sense too, because it uses the same extension. To keep your own Chrome out of it, say “skip” during setup.</p>
+<h3 id="installation">Installation</h3>
+<p>Paste this into Claude Code:</p>
+<pre tabindex="0"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+npx -y skills add Veer376/browser-sense -g -y
+Then follow ~/.agents/skills/browser-sense/references/setup.md
+Keep it short: show me only its step cards, one at a time.</code></pre>
+
+<p class="tested">Tested on macOS on 29 December 2026 with Playwright CLI 0.1.27, Playwright MCP 0.0.88, Chrome 159, Claude Code 2.1.358 and browser-sense 1.0.23. Our runs used the token. The approval page and four of the fixes (token, protocol version, broken connection, background) are described from <a href="https://github.com/microsoft/playwright/tree/main/packages/extension">Microsoft’s own documentation and source code</a>.</p>
+</article>
+<p class="next">Next: <a href="../manual-login-and-resume/">How to make Claude Code wait while you sign in to a website</a></p>
+</main>
+
+<footer class="wrap">
+  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.</p>
+</footer>
+
+<!-- Counts visits. The fixed version and its hash make sure that it stays the script we read. -->
+<script data-goatcounter="https://browser-sense.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+</body>
+</html>

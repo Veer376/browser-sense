@@ -11,3 +11,22 @@ p code { padding: 0.12em 0.36em; border-radius: 6px; background: var(--field); o
 blockquote { margin: 0; padding: 16px 20px; border-radius: 22px 22px 6px 22px; background: var(--day); color: #111214; }
 .next { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-weight: 500; }
 footer { padding-block: 0 48px; color: var(--soft); font-size: 15px; }
+article ul, article ol { margin: 0; padding-left: 1.3em; }
+article ul { list-style: disc; }
+article ol { list-style: decimal; }
+article li + li { margin-top: 10px; }
+.keep { white-space: nowrap; }
+.table { overflow-x: auto; border-radius: 14px; background: var(--field); }
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; }
+th, td { padding: 12px 16px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+th { border-top: 0; font-weight: 600; }
+td:first-child { overflow-wrap: anywhere; }
+td code { font-size: 0.92em; overflow-wrap: anywhere; }
+.tested { color: var(--soft); font-size: 16px; }
+@media (max-width: 640px) {
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tr { display: grid; gap: 6px; padding: 14px 16px; border-top: 1px solid var(--line); }
+  tr:first-child { border-top: 0; }
+  td { padding: 0; border: 0; }
+  td:first-child { font-weight: 600; }
+}

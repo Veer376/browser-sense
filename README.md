@@ -46,10 +46,11 @@ You need Google Chrome, Node.js 20 or newer and Python 3.9 or newer. If somethin
 
 ## Guides
 
+- [How to use your own signed-in Chrome with Claude Code and the Playwright Extension](https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/)
 - [How to make Claude Code wait while you sign in to a website](https://veer376.github.io/browser-sense/guides/manual-login-and-resume/)
 - [How to make Claude Code wait for a webpage to change, without polling](https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/)
 
-Both have an example you can run, and ways to do it without browser-sense.
+All three show ways to do it without browser-sense too.
 
 ## How the ears work
 

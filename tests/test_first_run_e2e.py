@@ -154,7 +154,7 @@ class FirstRunE2E(unittest.TestCase):
         script.write_text("""async page => {
           const faint = [];
           await page.route(url => url.hostname !== '127.0.0.1', route => route.abort());
-          for (const path of ['/', '/hello/', '/setup/', '/setup/#chrome', '/demo/', '/harbor/', '/guides/manual-login-and-resume/'])
+          for (const path of ['/', '/hello/', '/setup/', '/setup/#chrome', '/demo/', '/harbor/', '/guides/manual-login-and-resume/', '/guides/playwright-extension-claude-code/'])
             for (const colorScheme of ['light', 'dark'])
               for (const state of ['night', 'day']) {
                 await page.goto('about:blank');
