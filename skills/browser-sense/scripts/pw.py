@@ -1291,8 +1291,13 @@ def _capture_code(config: dict[str, object]) -> str:
   let clicking = null;
   const frames = [];
   const skipped = [];
-  const monotonic = () => page.evaluate(() => performance.now());
-  const start = await monotonic();
+  // The page's clock restarts on navigation. Keep the whole observation on the runner's clock.
+  const start = Date.now();
+  let lastMs = 0;
+  const elapsedMs = () => {{
+    lastMs = Math.max(lastMs, Date.now() - start);
+    return lastMs;
+  }};
   let next = 0;
   let error = null;
   try {{
@@ -1301,21 +1306,21 @@ def _capture_code(config: dict[str, object]) -> str:
       if (count !== 1) throw new Error(count === 0 ? 'nothing to click was found' : `the click target is ambiguous (${{count}} matches)`);
     }}
     while (next < deadlines.length) {{
-      let elapsed = (await monotonic()) - start;
+      let elapsed = elapsedMs();
       if (elapsed >= config.durationMs) {{
         while (next < deadlines.length) skipped.push({{ index: next++, scheduledMs: deadlines[next - 1] }});
         break;
       }}
       if (elapsed < deadlines[next]) {{
         await page.waitForTimeout(deadlines[next] - elapsed);
-        elapsed = (await monotonic()) - start;
+        elapsed = elapsedMs();
       }}
       while (next + 1 < deadlines.length && elapsed >= deadlines[next + 1]) {{
         skipped.push({{ index: next, scheduledMs: deadlines[next] }});
         next += 1;
       }}
       const scheduledMs = deadlines[next];
-      const startedMs = (await monotonic()) - start;
+      const startedMs = elapsedMs();
       let bounds = null;
       if (locator) {{
         const count = await locator.count();
@@ -1326,7 +1331,7 @@ def _capture_code(config: dict[str, object]) -> str:
       const filename = `${{config.framesDir}}/frame-${{String(frames.length + 1).padStart(4, '0')}}.png`;
       if (bounds) await page.screenshot({{ path: filename, clip: bounds }});
       else await page.screenshot({{ path: filename }});
-      const endedMs = (await monotonic()) - start;
+      const endedMs = elapsedMs();
       frames.push({{
         index: next,
         filename,
@@ -1345,7 +1350,7 @@ def _capture_code(config: dict[str, object]) -> str:
   }} catch (caught) {{
     error = caught instanceof Error ? caught.message : String(caught);
   }}
-  const finishedMs = (await monotonic()) - start;
+  const finishedMs = elapsedMs();
   return {{
     status: error ? (frames.length ? 'partial' : 'failed') : 'complete',
     error,

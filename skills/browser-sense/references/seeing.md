@@ -32,6 +32,7 @@ pw observe --duration 30s --frames-per-sheet 24 --columns 4
 
 - Aim for 8 to 12 frames. They stay large enough to read, and you see the order at a glance.
 - Each cell shows its frame number and the time it was taken. Frames that would be late are skipped, not taken in a rush.
+- If a click opens a new page in the same tab, frame times still count from the start of the observation.
 - Defaults: 10 seconds, 1 second apart, at most 120 frames, 24 frames per sheet in 4 columns.
 - `--every` and `--fps` are two ways to ask for a rate; use one of them.
 - `--output <new or empty folder>` chooses where the result goes. It holds the frames, the sheets and `manifest.json`, which records the timing that was achieved.

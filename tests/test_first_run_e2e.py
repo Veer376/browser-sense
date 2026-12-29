@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -277,6 +278,25 @@ class FirstRunE2E(unittest.TestCase):
         self.assertIn(True, yellow, "the message the click caused was missed")
         self.assertFalse(yellow[-1], "the message is gone again")
         self.assertIn("nothing to click", self.pw("observe", "--click", "#nope", "--duration", "1s", code=1))
+
+    def test_observe_keeps_time_when_a_click_navigates(self):
+        (self.root / "start.html").write_text('<a id="link" href="end.html">Next</a>', encoding="utf-8")
+        (self.root / "end.html").write_text("Arrived", encoding="utf-8")
+        url = self.serve(self.root)
+        self.open("open", url + "/start.html")
+        time.sleep(10)  # The old page's clock will be well ahead of the new one's.
+        start = time.monotonic()
+        report = json.loads(self.pw("observe", "--click", "#link", "--duration", "3s", "--json"))
+        elapsed = time.monotonic() - start
+        manifest = json.loads(Path(report["manifest"]).read_text(encoding="utf-8"))
+        self.assertEqual(manifest["url"], url + "/end.html")
+        self.assertLess(elapsed, 10, "the observation waited for the new page's clock to catch up")
+        self.assertGreaterEqual(len(manifest["frames"]), 2)
+        previous = 0
+        for frame in manifest["frames"]:
+            self.assertGreaterEqual(frame["startedMs"], previous)
+            self.assertGreaterEqual(frame["endedMs"], frame["startedMs"])
+            previous = frame["endedMs"]
 
     def test_video_and_a_phone_sized_screen(self):
         page = self.serve(ROOT / "website") + "/demo/"
