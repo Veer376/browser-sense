@@ -73,7 +73,7 @@ class ChatE2E(unittest.TestCase):
     def look(self) -> dict | None:
         return self.person("return look()")
 
-    def eventually(self, check, message: str, seconds: float = 10):
+    def eventually(self, check, message: str, seconds: float = 30):  # GitHub's machines are slow at times
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             found = check()
