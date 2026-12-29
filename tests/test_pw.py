@@ -374,6 +374,13 @@ class ArgumentTests(PrivateState):
             pw.observe(["--output", str(folder), "--duration", "1s"], "test", {})
         self.assertIn(str(folder), str(caught.exception))
         self.assertNotIn("\n", str(caught.exception))
+        # A folder that exists, but that we may not look into.
+        with mock.patch.object(pw, "_load_pillow"), \
+                mock.patch.object(Path, "exists", side_effect=PermissionError(13, "Permission denied")):
+            for start in (lambda: pw.prepared_screenshot(["screenshot", "--output", "/shut/page.png"], "test", {}),
+                          lambda: pw.observe(["--output", "/shut", "--duration", "1s"], "test", {})):
+                with self.assertRaisesRegex(pw.PwError, "shut: Permission denied"):
+                    start()
         # In an agent sandbox the blocked-folder advice still comes instead.
         with mock.patch.object(
             pw.setup, "blocked_folder", return_value="pw has no access. Leave the sandbox."
