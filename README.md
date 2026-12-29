@@ -87,7 +87,7 @@ One tick means sent, two mean your agent has read it. It can answer you there, t
 
 ## Your logins
 
-The Playwright Extension lets your agent open tabs in your own Chrome, where you are already signed in. An agent that works there acts as you, so tell it what it may send, buy or delete.
+The Playwright Extension lets your agent open tabs in your own Chrome, where you are already signed in. An agent that works there acts as you, so tell it what it may send, buy or delete. It works only in its own tabs, but it could read the sign-in cookies of that whole Chrome profile, and whoever has such a cookie is signed in as you. A second Chrome profile, signed in only to what your agent needs, keeps your other accounts out of reach.
 
 Would you rather keep it out? Say "skip" during setup. Your agent then uses a separate browser that knows none of your logins, or one that remembers only the sites you sign in to there. `pw unpair` takes you back to that at any time. [Both ways explained](skills/browser-sense/references/logins.md)
 
