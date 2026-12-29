@@ -265,6 +265,43 @@ class ListenE2E(unittest.TestCase):
         self.page("() => window.incoming('Read /HOME/NEWS today')")
         self.assertEqual(self.next("path", timeout="3s")[0], 0)
 
+    def test_reload_wakes_when_text_changes_on_third_visit(self):
+        visits = {"count": 0}
+        class ReloadHandler(QuietHandler):
+            def do_GET(self):
+                if self.path == "/reload-check.html":
+                    visits["count"] += 1
+                    body = "ready" if visits["count"] >= 3 else "pending"
+                    html = f"<!doctype html><html><body><p id='order'>{body}</p></body></html>".encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(html)))
+                    self.end_headers()
+                    self.wfile.write(html)
+                    return
+                super().do_GET()
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(ReloadHandler, directory=str(FIXTURES)))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        prev = self.live.env.get("PW_LISTEN_MIN_RELOAD_SECONDS")
+        self.live.env["PW_LISTEN_MIN_RELOAD_SECONDS"] = "0.5"
+        try:
+            url = f"http://127.0.0.1:{server.server_port}/reload-check.html"
+            self.ok("goto", url)
+            self.start("#order", "--name", "order", "--reload", "1s")
+            code, event = self.next("order", timeout="8s")
+            self.assertEqual((code, event["kind"], event["text"], event["before"]), (0, "reload", "ready", "pending"))
+            self.assertGreaterEqual(visits["count"], 3)
+        finally:
+            if prev is None:
+                self.live.env.pop("PW_LISTEN_MIN_RELOAD_SECONDS", None)
+            else:
+                self.live.env["PW_LISTEN_MIN_RELOAD_SECONDS"] = prev
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
     # -- --stays -----------------------------------------------------------
     # The page itself plays each story with timers and writes down when it did what. So a slow computer
     # makes these tests slower, but never wrong.

@@ -140,6 +140,31 @@ class ParserTests(unittest.TestCase):
             self.assertEqual(ctx.exception.code, 2)
             self.assertIn("--stays requires --match", stderr.getvalue())
 
+    def test_reload_limits_and_incompatible_options(self):
+        options = listen.parser().parse_args(["start", "#order", "--reload", "5m"])
+        self.assertEqual(options.reload, 300.0)
+        self.assertIsNone(listen.parser().parse_args(["start"]).reload)
+        with tempfile.TemporaryDirectory() as directory:
+            fake = FakeBridge(Path(directory), [])
+            for args, expected in (
+                (["start", "#order", "--reload", "30s"], "at least 60s"),
+                (["start", "#order", "--reload", "5m", "--match", "ok", "--stays", "2m"], "--stays"),
+                (["start", "#order", "--reload", "5m", "--key", "data-id"], "--key"),
+                (["start", "#order", "--reload", "5m", "--on", "text"], "--on"),
+            ):
+                stderr = io.StringIO()
+                with self.subTest(args=args), self.assertRaises(SystemExit) as ctx, contextlib.redirect_stderr(stderr):
+                    listen.main(args, fake.bridge)
+                self.assertEqual(ctx.exception.code, 2)
+                self.assertIn(expected, stderr.getvalue())
+            # Reject a second listener when another active listener already exists
+            active_registry(Path(directory), "other")
+            stderr = io.StringIO()
+            with self.assertRaises(SystemExit) as ctx, contextlib.redirect_stderr(stderr):
+                listen.main(["start", "#order", "--name", "order", "--reload", "5m"], fake.bridge)
+            self.assertEqual(ctx.exception.code, 2)
+            self.assertIn("another active listener", stderr.getvalue())
+
     def test_stays_needs_something_that_can_stay(self):
         with tempfile.TemporaryDirectory() as directory:
             fake = FakeBridge(Path(directory), [])
@@ -164,6 +189,7 @@ class GeneratedCodeTests(unittest.TestCase):
         self.assert_parses(listen.install_code({"name": "chat", "target": "#m", "on": ["added", "text"],
                                                 "key": "data-id", "newAt": "end", "maxKeys": 10}))
         self.assert_parses(listen.poll_code({"expect": [{"name": "inbox", "instance": "x"}]}))
+        self.assert_parses(listen.reload_code({"name": "order", "instance": "x", "target": "#order"}))
         self.assert_parses(listen.list_code())
         self.assert_parses(listen.stop_code(["inbox"]))
         self.assert_parses(listen.stop_code(None))

@@ -12,6 +12,7 @@ import argparse
 import datetime as dt
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -105,6 +106,18 @@ def _duration(value: str, *, allow_zero: bool = False) -> float:
 
 
 MAX_DEBOUNCE_SECONDS = 30.0
+MIN_RELOAD_SECONDS = 60.0
+
+
+def _min_reload_seconds() -> float:
+    raw = os.environ.get("PW_LISTEN_MIN_RELOAD_SECONDS")
+    if not raw:
+        return MIN_RELOAD_SECONDS
+    try:
+        value = float(raw)
+    except ValueError:
+        return MIN_RELOAD_SECONDS
+    return value if math.isfinite(value) and value > 0 else MIN_RELOAD_SECONDS
 
 
 def _debounce(value: str) -> float:
@@ -175,6 +188,9 @@ def parser() -> argparse.ArgumentParser:
     start.add_argument("--stays", type=_duration, metavar="TIME",
                        help="with --match: wake only after the text stays matching for this long "
                             "without a break; a change that stops matching starts the count again")
+    start.add_argument("--reload", type=_duration, metavar="TIME",
+                       help="reload the page on this interval and wake when the target text changes "
+                            "(min 1m; cannot be combined with --stays, --key or --on)")
     start.add_argument("--attributes", type=_csv, metavar="NAMES",
                        help="with --on attr: only these attribute names")
     start.add_argument("--debounce", type=_debounce, default=0.5, metavar="TIME",
@@ -740,7 +756,8 @@ INSTALL_JS = r"""
     state.listeners[cfg.name] = listener;
     return {
       replaced: Boolean(previous), target: listener.target, url: location.href,
-      follows: Boolean(selector) || !cfg.target, known: seen.size
+      follows: Boolean(selector) || !cfg.target, known: seen.size,
+      text: textOf(target, true)
     };
   } catch (error) {
     return { error: String(error && error.message || error) };
@@ -908,6 +925,75 @@ def poll_code(config: dict[str, object]) -> str:
 }}"""
 
 
+def reload_code(config: dict[str, object]) -> str:
+    encoded = json.dumps(config, separators=(",", ":"))
+    return f"""async page => {{
+  const cfg = {encoded};
+{_SHARED_NODE_JS}
+  const {{ found }} = await probe([cfg.name], {{}});
+  const live = found.find(f => f.name === cfg.name && f.instance === cfg.instance);
+  const targetPage = live ? live.page : page;
+  const tab = live ? live.tab : page.context().pages().indexOf(targetPage);
+  const typing = await targetPage.evaluate(() => {{
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) {{
+      return true;
+    }}
+    for (const el of document.querySelectorAll('input, textarea')) {{
+      if (['hidden', 'button', 'submit', 'reset', 'checkbox', 'radio'].includes(el.type)) continue;
+      if (el.value !== el.defaultValue) return true;
+    }}
+    for (const el of document.querySelectorAll('[contenteditable="true"], [contenteditable=""]')) {{
+      if ((el.textContent || '').trim()) return true;
+    }}
+    return false;
+  }}).catch(() => false);
+  if (typing) return {{ status: 'busy' }};
+  try {{
+    // Never resend a form submission on reload (same guard as `pw reload`).
+    await targetPage.evaluate(() => {{
+      History.prototype.replaceState.call(history, history.state, '');
+    }});
+    await targetPage.reload({{ waitUntil: 'domcontentloaded' }});
+  }} catch (error) {{
+    return {{ status: 'reload_error', error: String(error && error.message || error) }};
+  }}
+  let handle = null;
+  if (cfg.target) {{
+    const locator = targetPage.locator({_target_selector_js()});
+    const count = await locator.count();
+    if (count !== 1) return {{ status: 'lost', lost: [{{ name: cfg.name, reason: 'target_removed' }}] }};
+    handle = await locator.elementHandle();
+  }}
+  const result = await targetPage.evaluate({INSTALL_JS.strip()}, [handle, cfg]);
+  if (result.error) return {{ status: 'lost', lost: [{{ name: cfg.name, reason: 'target_removed' }}] }};
+  return {{
+    status: 'reloaded', listener: cfg.name, instance: cfg.instance,
+    text: result.text || '', url: targetPage.url(), tab
+  }};
+}}"""
+
+
+def _match_text(pattern: str | None, text: str) -> bool:
+    if not pattern:
+        return True
+    match = re.fullmatch(r"/([\s\S]+)/([a-z]*)", pattern, re.I)
+    if match:
+        raw_flags = match.group(2).lower()
+        flags = 0
+        if "i" in raw_flags:
+            flags |= re.IGNORECASE
+        if "m" in raw_flags:
+            flags |= re.MULTILINE
+        if "s" in raw_flags:
+            flags |= re.DOTALL
+        try:
+            return re.search(match.group(1), text, flags) is not None
+        except re.error:
+            return False
+    return pattern.lower() in text.lower()
+
+
 def list_code(cursors: dict[str, dict] | None = None) -> str:
     encoded = json.dumps(cursors or {})
     return f"""async page => {{
@@ -1014,6 +1100,24 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
             raise ListenError("--key reports new items, so --on must include added.")
         # A list that recycles rows removes ones that still exist, so removals are not news.
         on = [kind for kind in on if kind != "removed"]
+    if options.reload is not None:
+        existing = load_registry(bridge.root, bridge.session)
+        other_active = [n for n, e in existing.items() if e.get("state") == "active" and n != options.name]
+        if other_active:
+            print(
+                f"Error: --reload cannot share a page with another active listener ({', '.join(sorted(other_active))}).",
+                file=sys.stderr,
+            )
+            raise SystemExit(2)
+    else:
+        existing = load_registry(bridge.root, bridge.session)
+        reloading = [n for n, e in existing.items() if e.get("state") == "active" and e.get("reload_ms") and n != options.name]
+        if reloading:
+            print(
+                f"Error: cannot add another listener while --reload listener ({', '.join(sorted(reloading))}) is active.",
+                file=sys.stderr,
+            )
+            raise SystemExit(2)
     _require_open(bridge)
     config = {
         "name": options.name,
@@ -1055,6 +1159,14 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
         }
         if options.stays is not None:
             registry[options.name]["stays_ms"] = int(options.stays * 1000)
+        if options.reload is not None:
+            registry[options.name].update(
+                reload_ms=int(options.reload * 1000),
+                last_text=str(reply.get("text") or ""),
+                last_reload_at=int(time.time() * 1000),
+                reload_url=reply.get("url"),
+                reload_tab=reply.get("tab"),
+            )
         save_registry(bridge.root, bridge.session, registry)
     started: dict[str, object] = {
         "status": "listening",
@@ -1074,6 +1186,8 @@ def _start(options: argparse.Namespace, bridge: Bridge) -> int:
         started.update(key=options.key, new_at=options.new_at, known=int(reply.get("known") or 0))
     if options.stays is not None:
         started["stays_ms"] = int(options.stays * 1000)
+    if options.reload is not None:
+        started["reload_ms"] = int(options.reload * 1000)
     _emit(started)
     return EXIT_EVENT
 
@@ -1237,17 +1351,98 @@ def _wait(options: argparse.Namespace, bridge: Bridge) -> int:
                     raise ListenError(f"Browser session {bridge.session!r} closed while waiting.")
                 _emit(lost_event([{"name": options.name, "reason": "stopped"}]))
                 return EXIT_LOST
-            try:
-                reply = _call(bridge, poll_code({
-                    "expect": expect,
-                    "roundMs": int(round_seconds * 1000),
-                    "pollMs": POLL_MS,
-                    "debounceCapMs": DEBOUNCE_CAP_MS,
-                    "targetGraceMs": TARGET_GRACE_MS,
-                    "maxItems": MAX_ITEMS,
-                }))
-            except ListenError as exc:
-                failure = exc
+            reload_entries = [
+                (e["name"], registry[e["name"]])
+                for e in expect
+                if registry[e["name"]].get("reload_ms")
+            ]
+            if reload_entries:
+                rname, rentry = reload_entries[0]
+                now_ms = int(time.time() * 1000)
+                due_at = int(rentry.get("last_reload_at") or 0) + int(rentry["reload_ms"])
+                if now_ms < due_at:
+                    reply = {"status": "idle"}
+                else:
+                    rcfg = {
+                        "name": rname,
+                        "instance": rentry.get("instance", ""),
+                        "target": rentry.get("target"),
+                        "ref": bool(rentry.get("target") and REF_RE.fullmatch(str(rentry.get("target")))),
+                        "on": rentry.get("on", _kinds(DEFAULT_ON)),
+                        "match": rentry.get("match"),
+                        "attributes": None,
+                        "debounceMs": int(rentry.get("debounce_ms") or 0),
+                        "maxQueue": MAX_QUEUE,
+                        "maxText": MAX_TEXT,
+                        "shadow": True,
+                        "key": None,
+                        "newAt": None,
+                        "maxKeys": MAX_KEYS,
+                    }
+                    try:
+                        rreply = _call(bridge, reload_code(rcfg))
+                    except ListenError as exc:
+                        failure = exc
+                        rreply = None
+                    if rreply is not None:
+                        rstatus = rreply.get("status")
+                        if rstatus == "lost":
+                            lost = rreply.get("lost") or [{"name": rname, "reason": "target_removed"}]
+                            for item in lost:
+                                if item.get("name") in registry:
+                                    registry[item["name"]].update(
+                                        state="lost", lost_reason=item.get("reason", "target_removed")
+                                    )
+                            save_registry(bridge.root, bridge.session, registry)
+                            _emit(lost_event(lost))
+                            return EXIT_LOST
+                        if rstatus == "reload_error":
+                            rentry["last_reload_at"] = now_ms
+                            save_registry(bridge.root, bridge.session, registry)
+                            reply = {"status": "idle"}
+                        elif rstatus == "busy":
+                            reply = {"status": "idle"}
+                        elif rstatus == "reloaded":
+                            old_text = str(rentry.get("last_text") or "")
+                            new_text = str(rreply.get("text") or "")
+                            rentry["last_reload_at"] = now_ms
+                            rentry["last_text"] = new_text
+                            if new_text != old_text and _match_text(rentry.get("match"), new_text):
+                                seq = int(rentry.get("cursor") or 0) + 1
+                                rentry["cursor"] = seq
+                                save_registry(bridge.root, bridge.session, registry)
+                                _emit({
+                                    "status": "event",
+                                    "listener": rname,
+                                    "kind": "reload",
+                                    "text": new_text,
+                                    "before": old_text,
+                                    "count": 1,
+                                    "seq": seq,
+                                    "at": _iso(now_ms),
+                                    "url": rreply.get("url"),
+                                    "tab": rreply.get("tab"),
+                                    "pending": 0,
+                                    "dropped": 0,
+                                    "skipped_self": 0,
+                                })
+                                return EXIT_EVENT
+                            save_registry(bridge.root, bridge.session, registry)
+                            reply = {"status": "idle"}
+                if reply is None and failure is None:
+                    reply = {"status": "idle"}
+            else:
+                try:
+                    reply = _call(bridge, poll_code({
+                        "expect": expect,
+                        "roundMs": int(round_seconds * 1000),
+                        "pollMs": POLL_MS,
+                        "debounceCapMs": DEBOUNCE_CAP_MS,
+                        "targetGraceMs": TARGET_GRACE_MS,
+                        "maxItems": MAX_ITEMS,
+                    }))
+                except ListenError as exc:
+                    failure = exc
             if reply is not None and reply.get("status") == "lost":
                 lost = [item for item in reply.get("lost", [])
                         if isinstance(item, dict) and item.get("name") in registry]
@@ -1386,9 +1581,21 @@ def _stop(options: argparse.Namespace, bridge: Bridge) -> int:
 
 def main(args: list[str], bridge: Bridge) -> int:
     cli = parser()
-    options = cli.parse_args([arg for arg in args if arg != "--json"])
-    if options.action == "start" and options.stays is not None and not options.match:
-        cli.error("--stays requires --match")
+    raw_args = [arg for arg in args if arg != "--json"]
+    options = cli.parse_args(raw_args)
+    if options.action == "start":
+        if options.stays is not None and not options.match:
+            cli.error("--stays requires --match")
+        if options.reload is not None:
+            min_reload = _min_reload_seconds()
+            if options.reload < min_reload:
+                cli.error(f"--reload must be at least {min_reload:g}s")
+            if options.stays is not None:
+                cli.error("--reload cannot be used with --stays")
+            if options.key:
+                cli.error("--reload cannot be used with --key")
+            if any(arg == "--on" or arg.startswith("--on=") for arg in raw_args):
+                cli.error("--reload cannot be used with --on")
     try:
         if options.action == "start":
             return _start(options, bridge)
