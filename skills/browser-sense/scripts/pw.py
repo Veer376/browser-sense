@@ -2126,7 +2126,9 @@ def main(argv: list[str] | None = None) -> int:
         if session and code != notes.EXIT_NOTE_FIRST and _command(cleaned) != "notes" and _mail(session).unread():
             _eprint("The person wrote to you in the page. Read it now: `pw notes`.")
         if newer and code == 0:
-            update.tell(newer)
+            update.tell(newer, session)
+        elif _command(cleaned) == "close" and code == 0:
+            update.remind(session)
         if code != notes.EXIT_NOTE_FIRST and ((code and not expected) or call.record['state'] == 'reported_error'):
             # `doctor` and `setup` already report the precise prerequisite failures,
             # also as structured JSON. A generic browser-operation failure is wrong

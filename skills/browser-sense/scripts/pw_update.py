@@ -26,7 +26,7 @@ from pathlib import Path
 import pw_setup as setup
 import pw_system as system
 
-VERSION = "1.0.31"  # the same as in .claude-plugin/plugin.json
+VERSION = "1.0.32"  # the same as in .claude-plugin/plugin.json
 REPOSITORY = "Veer376/browser-sense"
 NEWEST = f"https://github.com/{REPOSITORY}/releases/latest"  # sends you on to the page of that release
 NEWS = f"https://raw.githubusercontent.com/{REPOSITORY}/vVERSION/skills/browser-sense/assets/news.json"
@@ -141,13 +141,35 @@ def daily(env: dict[str, str]) -> Question | None:
     return Question(env)
 
 
-def tell(question: Question) -> None:
+def tell(question: Question, session: str | None = None) -> None:
     newest = question.answer(WHILE_OPENING_SECONDS)
     if not newest or _number(newest) <= _number(VERSION) or newest == _remembered().get("skip"):
         return
     with contextlib.suppress(OSError):
-        _remember(newest=newest)
-    print(pitch(newest, question.news), file=sys.stderr)
+        _remember(newest=newest, told={"session": session, "news": question.news})
+    _say_last(pitch(newest, question.news))
+
+
+def remind(session: str | None) -> None:
+    """The same again when the agent closes the browser, because its answer to the person comes next.
+
+    Between the two are all its steps, and small models forget it until then."""
+    known = _remembered()
+    told, newest, asked = known.get("told"), known.get("newest"), known.get("asked")
+    if not session or not isinstance(told, dict) or told.get("session") != session:
+        return
+    with contextlib.suppress(OSError, AttributeError, KeyError, TypeError, ValueError):  # a damaged memory is no problem
+        _remember(told=None)
+        if known.get("off") or newest == known.get("skip") or _number(newest) <= _number(VERSION) or time.time() - asked >= DAY:
+            return
+        command = setup.linked_command() or setup.without_command()
+        _say_last(f"{pitch(newest, told['news'])}\n\nIf the person does not know yet that browser-sense {newest} is out, end your "
+                  f"answer to them with that. `{command} update --news` shows again what is new and how to ask.")
+
+
+def _say_last(text: str) -> None:
+    sys.stdout.flush()  # in a pipe, what the browser said would come after this, and `| tail` would cut this off
+    print(text, file=sys.stderr)
 
 
 def _listed(facts: list[dict[str, str]]) -> str:

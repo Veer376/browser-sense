@@ -196,6 +196,52 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(0, update.update(["--news"], self.env))
         self.assertIn("You can press a button now.", again.getvalue())
 
+    def reminded(self, session="mine"):
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            update.remind(session)
+        return said.getvalue()
+
+    def test_it_says_it_again_when_the_browser_closes(self):
+        """Small models forget it between the first command and their answer."""
+        def tell(version=NEXT):
+            update._remember(asked=time.time())
+            with contextlib.redirect_stderr(io.StringIO()):
+                update.tell(Answer(version, [{"new": "You can press a button now.", "more": ""}]), "mine")
+
+        self.assertEqual("", self.reminded())
+        tell()
+        self.assertEqual("", self.reminded("another"))
+        said = self.reminded()
+        self.assertIn("You can press a button now.", said)
+        self.assertIn(f"browser-sense {NEXT} is out, end your answer", said.splitlines()[-1])  # what `| tail -1` leaves
+        self.assertEqual("", self.reminded(), "once is enough")
+
+        for answer in ("--skip", "--off"):
+            tell()
+            self.run_update(answer)
+            with self.subTest(answer=answer):
+                self.assertEqual("", self.reminded())
+        update._memory().unlink()
+        tell()
+        with mock.patch.object(update, "VERSION", NEXT):
+            self.assertEqual("", self.reminded(), "they have it already")
+        tell()
+        update._remember(asked=time.time() - update.DAY)
+        self.assertEqual("", self.reminded(), "that was yesterday")
+        for damage in ({"told": {"session": "mine"}}, {"newest": None}, {"asked": "today"}, {"told": {"session": "mine", "news": 3}}):
+            tell()
+            update._remember(**damage)
+            with self.subTest(damage=damage):
+                self.assertEqual("", self.reminded())
+
+    def test_it_comes_after_what_the_browser_said(self):
+        """An agent often reads only the end: `pw open … | tail -20`."""
+        script = ("import sys; sys.path.insert(0, sys.argv[1]); import pw_update as update; print('### Page');"
+                  "update._say_last('news')")
+        said = subprocess.run([sys.executable, "-c", script, str(ROOT / "skills/browser-sense/scripts")], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, encoding="utf-8", check=True).stdout
+        self.assertEqual(["### Page", "news"], said.splitlines())
+
     def test_it_speaks_only_about_a_newer_release(self):
         for version in (None, "0.9.9", update.VERSION):
             self.assertEqual("", self.told(version))
@@ -296,6 +342,13 @@ class UpdateTests(unittest.TestCase):
                 pw.main(["--session=t", "open", "--help"])
             daily.assert_called_once()
             self.assertEqual(times, said.getvalue().count(f"browser-sense {NEXT} is out"))
+
+    def test_only_a_closed_browser_brings_the_reminder(self):
+        for command, code, times in (("close", 0, 1), ("close", 1, 0), ("snapshot", 0, 0)):
+            with self.subTest(command=command, code=code), mock.patch.object(update, "remind") as remind, \
+                    mock.patch.object(pw, "_main", return_value=code), contextlib.redirect_stderr(io.StringIO()):
+                pw.main(["--session=t", command])
+            self.assertEqual(times, remind.call_count)
 
     def test_the_browser_opens_without_a_home_folder(self):
         """Windows does not know one when USERPROFILE is missing. Looking for a release is no reason to stop."""
