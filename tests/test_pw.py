@@ -360,6 +360,28 @@ class ArgumentTests(PrivateState):
             self.assertEqual(path.parent, Path(directory).resolve())
             self.assertIn(f"--filename={path}", prepared)
 
+    def test_output_folder_that_cannot_be_made_is_one_clear_error(self):
+        blocker = self.root / "blocker"
+        blocker.write_text("a file, not a folder", encoding="utf-8")
+        folder = (blocker / "sub").resolve()
+        with self.assertRaises(pw.PwError) as caught:
+            pw.prepared_screenshot(
+                ["screenshot", "--output", str(folder / "page.png")], "test", {}
+            )
+        self.assertIn(str(folder), str(caught.exception))
+        self.assertNotIn("\n", str(caught.exception))
+        with mock.patch.object(pw, "_load_pillow"), self.assertRaises(pw.PwError) as caught:
+            pw.observe(["--output", str(folder), "--duration", "1s"], "test", {})
+        self.assertIn(str(folder), str(caught.exception))
+        self.assertNotIn("\n", str(caught.exception))
+        # In an agent sandbox the blocked-folder advice still comes instead.
+        with mock.patch.object(
+            pw.setup, "blocked_folder", return_value="pw has no access. Leave the sandbox."
+        ), self.assertRaisesRegex(pw.PwError, "Leave the sandbox"):
+            pw.prepared_screenshot(
+                ["screenshot", "--output", str(folder / "page.png")], "test", {}
+            )
+
     def test_screenshot_expands_tilde_in_passed_argument(self):
         home = self.root / "home"
         home.mkdir()

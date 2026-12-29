@@ -1121,6 +1121,18 @@ def _unique_path(parent: Path, prefix: str, suffix: str) -> Path:
     return parent / f"{prefix}-{timestamp}-{uuid.uuid4().hex[:6]}{suffix}"
 
 
+def _make_output_folder(folder: Path) -> None:
+    """Create an output folder, or end with one line naming it and the reason."""
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        blocked = setup.blocked_folder(exc)
+        if blocked:
+            raise PwError(blocked) from exc
+        reason = exc.strerror or str(exc)
+        raise PwError(f"Cannot create output folder {folder}: {reason}") from exc
+
+
 def prepared_screenshot(
     args: list[str], session: str, env: dict[str, str]
 ) -> tuple[list[str], Path] | None:
@@ -1158,7 +1170,7 @@ def prepared_screenshot(
             result[filename_index] = f"--filename={path}"
     if path.exists():
         raise PwError(f"Refusing to overwrite existing screenshot: {path}")
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _make_output_folder(path.parent)
     return result, path
 
 
@@ -1463,9 +1475,9 @@ def observe(raw_args: list[str], session: str, env: dict[str, str]) -> int:
     output = output.resolve()
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise PwError(f"Observation output must be a new or empty directory: {output}")
-    output.mkdir(parents=True, exist_ok=True)
+    _make_output_folder(output)
     frames_dir = output / "frames"
-    frames_dir.mkdir()
+    _make_output_folder(frames_dir)
 
     config: dict[str, object] = {
         "target": options.target,
