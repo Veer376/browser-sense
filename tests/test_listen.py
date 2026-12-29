@@ -193,6 +193,26 @@ class ParserTests(unittest.TestCase):
                     due = listen.load_registry(root, "test-session")["order"]["next_reload_at"] / 1000 - time.time()
                     self.assertAlmostEqual(due, 600, delta=60)
 
+    def test_a_timeout_says_why_nothing_was_reloaded(self):
+        """Also when the time is over right after the first try, as on a slow computer."""
+        clock = [0.0]
+
+        def time_is_up_after_the_reload(calls: int) -> None:
+            clock[0] = 10.0 if calls > 1 else 1.0
+
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(listen.time, "monotonic", lambda: clock[0]), \
+                mock.patch.object(listen.time, "sleep"):
+            root = Path(directory)
+            active_registry(root, "order")
+            registry = listen.load_registry(root, "test-session")
+            registry["order"].update(reload_ms=60_000, last_text="pending", next_reload_at=0)
+            listen.save_registry(root, "test-session", registry)
+            fake = FakeBridge(root, [{"status": "idle"}, {"status": "held_up", "why": "somebody typed in the page"}],
+                              after_call=time_is_up_after_the_reload)
+            code, lines, error = run_main(["next", "order", "--timeout", "5s"], fake.bridge)
+        self.assertEqual((code, lines[-1].get("not_reloaded")), (listen.EXIT_TIMEOUT, "somebody typed in the page"))
+        self.assertIn("Not reloaded: somebody typed", error)
+
     def test_stays_needs_something_that_can_stay(self):
         with tempfile.TemporaryDirectory() as directory:
             fake = FakeBridge(Path(directory), [])

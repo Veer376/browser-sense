@@ -974,7 +974,7 @@ def reload_code(config: dict[str, object]) -> str:
   const {{ found, unsure }} = await probe([cfg.name], {{}});
   const live = found.find(f => f.instance === cfg.instance);
   let tab = live && live.page;
-  let before = null;
+  let before = null, fresh = false;
   if (live) {{
     const now = await tab.evaluate(name => {{
       const listener = window.__pwListen.listeners[name];
@@ -984,21 +984,21 @@ def reload_code(config: dict[str, object]) -> str:
     before = now.before;
   }} else {{
     // The last load failed, or somebody stopped it halfway, so the listener is gone. Is its page still there?
-    const isLeft = id => location.protocol === 'chrome-error:' || window.__pwReload === id;
-    for (const p of page.context().pages()) {{
-      const last = p.__pwReload;
-      if (!last || last.id !== cfg.instance) continue;
-      if (last.halfway ? p.url() === last.url : await p.evaluate(isLeft, cfg.instance).catch(() => false)) tab = p;
-    }}
+    // Chrome also loads an error page again by itself.
+    tab = page.context().pages().find(p => p.__pwReload && p.__pwReload.id === cfg.instance
+      && [p.__pwReload.url, 'chrome-error://chromewebdata/'].includes(p.url()));
     if (!tab) return unsure ? {{ status: 'held_up', why: 'the page is still loading' }} : lost('page_changed');
+    fresh = await tab.evaluate(ms => {{
+      const [load] = performance.getEntriesByType('navigation');
+      return location.protocol !== 'chrome-error:' && performance.now() < ms && !(load.responseStatus >= 500 || load.responseStatus === 429);
+    }}, cfg.reloadMs).catch(() => false);
   }}
   const failed = async why => {{
-    tab.__pwReload.halfway = false;
-    await tab.evaluate(id => {{ window.stop(); window.__pwReload = id; }}, cfg.instance).catch(() => {{}});
+    await tab.evaluate(() => window.stop()).catch(() => {{}});
     return {{ status: 'failed', why, before }};
   }};
-  try {{
-    tab.__pwReload = {{ id: cfg.instance, url: tab.url(), halfway: true }};
+  if (!fresh) try {{
+    if (live) tab.__pwReload = {{ id: cfg.instance, url: tab.url() }};
     // As in `pw reload`: never send a form a second time.
     await tab.evaluate(() => {{ History.prototype.replaceState.call(history, history.state, ''); }});
     const answer = await tab.reload({{ waitUntil: 'domcontentloaded', timeout: 20000 }});
@@ -1375,6 +1375,7 @@ def _reload(name: str, registry: dict[str, dict], bridge: Bridge) -> int | None:
         "maxKeys": MAX_KEYS,
         "shadow": True,
         "reload": True,
+        "reloadMs": entry["reload_ms"],
         "seq": int(entry.get("cursor") or 0),
         "quietMs": max(QUIET_MS, int(entry.get("debounce_ms") or 0)),
     }))
@@ -1493,10 +1494,6 @@ def _wait(options: argparse.Namespace, bridge: Bridge) -> int:
                 if kept:
                     return EXIT_EVENT
                 continue
-            if reloading and reloading.get("held_up") != held_up:
-                held_up = reloading.get("held_up")
-                if held_up:
-                    print(f"Not reloaded: {held_up}. Trying again.", file=sys.stderr, flush=True)
             if failure is None and reloading and time.time() * 1000 >= int(reloading.get("next_reload_at") or 0):
                 try:
                     done = _reload(expect[0]["name"], registry, bridge)
@@ -1505,6 +1502,10 @@ def _wait(options: argparse.Namespace, bridge: Bridge) -> int:
                 else:
                     if done is not None:
                         return done
+            if reloading and reloading.get("held_up") != held_up:
+                held_up = reloading.get("held_up")
+                if held_up:
+                    print(f"Not reloaded: {held_up}. Trying again.", file=sys.stderr, flush=True)
         if failure is not None:
             # One failed round during a long wait is survivable; a closed browser is not.
             if not bridge.is_open():

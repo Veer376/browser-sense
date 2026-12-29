@@ -151,6 +151,27 @@ class ReloadE2E(unittest.TestCase):
                 code, event = self.next()
                 self.assertEqual((code, event["before"], event["text"]), (0, "pending", "shipped"), event)
 
+    def test_a_page_that_comes_back_by_itself_is_not_loaded_again(self):
+        """Chrome loads an error page again on its own after some seconds, and somebody may type in it then."""
+        def now_is_the_time():
+            path = self.live.home / f".local/state/pw-adapter/listen/{self.live.session}.json"
+            known = json.loads(path.read_text(encoding="utf-8"))
+            known["listeners"]["order"]["next_reload_at"] = 0
+            path.write_text(json.dumps(known), encoding="utf-8")
+
+        self.visit(lambda visit: PENDING)
+        self.ok("listen", "start", "#order", "--name", "order", "--reload", "10m")
+        now_is_the_time()
+        Site.away = True
+        self.assertIn("net::", self.next("4s")[1]["not_reloaded"])
+        Site.away, Site.page = False, staticmethod(lambda visit: "<input id=name>" + SHIPPED)
+        self.ok("goto", self.base)
+        self.ok("fill", "#name", "mine")
+        now_is_the_time()
+        code, event = self.next()
+        self.assertEqual((code, event.get("before"), event.get("text")), (0, "pending", "shipped"), event)
+        self.assertEqual(json.loads(self.ok("--raw", "eval", "() => document.getElementById('name').value")), "mine")
+
     def test_a_target_that_is_gone_is_lost(self):
         self.visit(lambda visit: PENDING if visit < 2 else "<h1>Please sign in</h1>", "#order")
         code, event = self.next()
