@@ -563,7 +563,9 @@ function attachGuide({css, chatCss, cardCss, shape, words, limit, binding, pause
     if (!intro && !setup || isOpen()) return;
     is('intro', true);
     if (setup) return;
-    setTimeout(() => {
+    setTimeout(function finish() {
+      // The chat gets smaller, and what is in it moves. Not while they are about to press an answer.
+      if (host.isConnected && isNew() && asked) return setTimeout(finish, 1000);
       if (isNew()) melt('intro');
       if (host.isConnected) tell({type: 'introduced'});
       intro = false;

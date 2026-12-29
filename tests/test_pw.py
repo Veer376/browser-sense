@@ -625,6 +625,7 @@ class ArgumentTests(PrivateState):
                 mock.patch.object(pw, "_cli_base", return_value=["playwright-cli"]),
                 mock.patch.object(pw.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "0.1.19", "")),
                 mock.patch.object(pw, "_load_pillow", side_effect=pw.PwError("Pillow not installed")),
+                mock.patch.object(pw.setup, "has_pillow", return_value=False),  # this computer may have its own
                 contextlib.redirect_stdout(io.StringIO()) as out,
             ):
                 code = pw.doctor(["--json"], "recover", source)

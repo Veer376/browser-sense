@@ -62,7 +62,7 @@ Use one snapshot ref or a selector that matches exactly one element. If the elem
 
 ## Your own buttons
 
-You can offer the person what to do next, right where they are looking. A mail is written, and next to it are your buttons:
+You can offer the person what to do next, right where they are looking. An email is written, and next to it are your buttons:
 
 ```bash
 pw card draft --at "#compose" --text "Your answer to Maya is ready." \

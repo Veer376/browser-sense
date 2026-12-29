@@ -1,5 +1,5 @@
 [
-  {"version": "1.0.25", "big": true, "new": "You can answer right next to a draft, with buttons like \"Send it\" and \"Shorter\".", "more": "Your agent writes a mail or fills in a form and puts its own buttons beside it. You press one, or type a few words there, and it carries on."},
+  {"version": "1.0.25", "big": true, "new": "You can answer right next to a draft, with buttons like \"Send it\" and \"Shorter\".", "more": "Your agent writes an email or fills in a form and puts its own buttons beside it. You press one, or type a few words there, and it carries on."},
   {"version": "1.0.23", "big": true, "new": "Your agent can ask you in the page, with buttons to press.", "more": "You don't have to go back to the chat to answer."},
   {"version": "1.0.23", "big": true, "new": "Your agent can watch pages that only change when somebody reloads them.", "more": "An order status or a free appointment, for example. It wakes up only if the text is different, and it does not reload while you type."},
   {"version": "1.0.21", "new": "Reloading the page after an order can no longer order a second time.", "more": "Before, a reload by your agent could send the same form again."},

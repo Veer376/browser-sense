@@ -181,6 +181,21 @@ class GuideE2E(ChatE2E):
         self.person(f"await wait(800); await click(...await middle({choice}))")
         self.assertEqual(self.answered(waiting), {"status": "answer", "answer": "Yes"})
 
+    def test_the_introduction_does_not_move_a_button_away(self):
+        choice = "node => className(node) === 'choice'"
+        waiting = self.ask("Send it?", "--choice", "Yes")
+        self.eventually(self.asked, "missing choice")
+        self.clock("pwGuide({intro: true})")
+        self.person("await page.evaluate(() => document.querySelector('x-pw-guide').remove())")  # and it comes back
+        self.eventually(lambda: "intro" in (self.look() or {"is": []})["is"], "no introduction")
+        self.person("await wait(500)")
+        place = self.person(f"return await middle({choice})")
+        time.sleep(7)  # without a question, the introduction folds itself away
+        self.assertEqual(self.person(f"return await middle({choice})"), place)
+        self.person(f"await click(...{json.dumps(place)})")
+        self.assertEqual(self.answered(waiting), {"status": "answer", "answer": "Yes"})
+        self.eventually(lambda: "intro" not in self.look()["is"], "the introduction stays for ever")
+
     def test_ask_timeout_removes_buttons_and_restores_notes(self):
         result = self.live.run("ask", "Continue?", "--choice", "Yes", "--timeout", "1s")
         self.assertEqual((result.returncode, json.loads(result.stdout)), (124, {"status": "timeout"}))
