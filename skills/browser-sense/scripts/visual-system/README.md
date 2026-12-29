@@ -41,4 +41,6 @@ A gold light around the page says that an agent works in it. The button in the c
 | `../pw-guide.cjs` | Puts them into Playwright CLI, and keeps the mailbox. If that fails, the browser works without them. |
 | `../pw_notes.py` | The agent's side of the mailbox: `pw notes`, `pw say`, and the rule that the person goes first. |
 
+The card with the agent's own buttons (`pw card`) is in a second frame of the same kind, next to something on the page. A press on it counts only when it comes from a person, and when the card has been there and has not moved for a moment.
+
 It is only there when someone can see the window, and never in screenshots or videos. The person and the agent share one keyboard and one mouse, and the person goes first: right before each click and key, the agent's command asks whether they are writing, and stops if they are. When the agent has to click something under the chat, the chat opens at that one point. Everywhere else it stays closed, so a press of the person's never lands on the page behind it. `PW_GUIDE=0` turns it off.

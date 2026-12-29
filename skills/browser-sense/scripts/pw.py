@@ -25,6 +25,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pw_card as card
 import pw_diagnostics as diagnostics
 import pw_listen as listen
 import pw_notes as notes
@@ -1750,6 +1751,8 @@ The person, in the page (when the window is visible):
   pw notes               read what they wrote to you there
   pw say "text"          answer them there
   pw ask "question" [--choice "answer"]... [--timeout 10m]  wait for one reply in the page
+  pw card [name] --at <target> [--text "…"]... [--button "…"]... [--input "hint"] | pw card --clear
+                         your own buttons next to something; pw listen next hears a press
   pw point <target> <text> | pw point --clear
                          show or remove a labeled ring in this tab
 
@@ -1909,9 +1912,9 @@ def _main(argv: list[str] | None = None) -> int:
                 diagnostics.scope(_lock_root(), _owner(source_env), session), session if explicit else None)
         options = _before_separator(args)
         help_only = any(arg in {"--help", "-h", "--version"} for arg in options)
-        if command == "point" and not bypass and any(arg in {"--help", "-h"} for arg in options):
+        if command in {"point", "card"} and not bypass and any(arg in {"--help", "-h"} for arg in options):
             assert index is not None
-            point.parse_args(_custom_args(args, index))
+            (point if command == "point" else card).parse_args(_custom_args(args, index))
             return 0
         if command in {"observe", "replace"} and not bypass and any(
             arg in {"--help", "-h"} for arg in options
@@ -2004,6 +2007,12 @@ def _main(argv: list[str] | None = None) -> int:
             assert custom_index is not None
             with _turn(session, command, env):
                 return replace(_custom_args(args, custom_index), session, env)
+        if command == "card" and not bypass:
+            assert index is not None
+            card_options = card.parse_args(_custom_args(args, index))
+            with _turn(session, command, env):
+                return card.run(card_options, _mail(session),
+                                lambda code: _run_generated_code(code, session, env, name="card", timeout=30))
         if command == "point" and not bypass:
             assert index is not None
             point_options = point.parse_args(_custom_args(args, index))
@@ -2090,7 +2099,7 @@ def main(argv: list[str] | None = None) -> int:
         # A wait that runs out, a listener that is lost, a person who goes first: answers, not browser failures.
         expected = (_command(cleaned) == "listen" and code in {listen.EXIT_LOST, listen.EXIT_TIMEOUT}
                     or _command(cleaned) == "pair" and code == listen.EXIT_TIMEOUT
-                    or _command(cleaned) in {"notes", "say", "ask"} or code == notes.EXIT_NOTE_FIRST)
+                    or _command(cleaned) in {"notes", "say", "ask", "card"} or code == notes.EXIT_NOTE_FIRST)
         call.finish(0 if expected else code)
         diagnostics.ACTIVE.reset(token)
         if session and code != notes.EXIT_NOTE_FIRST and _command(cleaned) != "notes" and _mail(session).unread():

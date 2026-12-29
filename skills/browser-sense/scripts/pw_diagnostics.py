@@ -13,7 +13,7 @@ import pw_system as system
 
 ACTIVE = contextvars.ContextVar('pw_diagnostics', default=None)
 COMMANDS = set('''open attach close detach goto type click dblclick fill drag drop hover select upload check uncheck snapshot find eval run-code press keydown keyup mousemove mousedown mouseup mousewheel screenshot pdf tab tab-list tab-new tab-close tab-select reload back forward console requests tracing-start tracing-stop replace observe listen doctor setup update pair unpair video video-start video-stop video-chapter list install install-browser close-all kill-all tray help diagnose
-notes say ask point resize go-back go-forward dialog-accept dialog-dismiss delete-data highlight generate-locator show
+notes say ask card point resize go-back go-forward dialog-accept dialog-dismiss delete-data highlight generate-locator show
 request request-headers request-body response-headers response-body route route-list unroute network-state-set
 state-load state-save cookie-list cookie-get cookie-set cookie-delete cookie-clear
 localstorage-list localstorage-get localstorage-set localstorage-delete localstorage-clear

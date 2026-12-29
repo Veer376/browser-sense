@@ -12,7 +12,7 @@ One command, `pw`, drives a real Chrome browser. It gives you hands, eyes and ea
 - **First use:** follow [references/setup.md](references/setup.md) with the person. If `pw doctor` says "Ready", that is done.
 - **`pw: command not found`:** call it by its full name, `~/.local/bin/pw`. If `pw` belongs to another program, this skill is `~/.local/bin/browser-sense`. If neither exists, run setup.
 - **Codex and Antigravity:** run every `pw` command outside the sandbox, which blocks Chrome. Codex: request escalated permissions. Antigravity: `BypassSandbox`.
-- **Sessions:** in Claude Code, Codex and Antigravity, each conversation has its own browser session. If you are a subagent, or `pw` reports no session identity, add the same `--session=<name>` to every command.
+- **Sessions:** each conversation has its own browser session. If you are a subagent, or `pw` reports no session identity, add the same `--session=<name>` to every command.
 
 ## Which browser
 
@@ -58,18 +58,20 @@ Do not poll with repeated snapshots. If a background command wakes you when it e
 
 ## The person, in the page
 
-When they can see the window (their own Chrome, or `--headed`), a gold light shows which page you work in, and a small chat lets them write to you.
+In a window they can see (their own Chrome, or `--headed`), a small chat lets them write to you.
 
 ```bash
 pw notes                                # what they wrote
-pw say "Both seats are held."           # your answer, shown in the page
+pw say "Both seats are held."           # your answer
 pw ask "Seat?" --choice Window --choice Aisle    # waits
+pw card --at "#compose" --text "Ready?" --button "Send it"
 ```
 
 - A note is the person talking to you, as if typed in the chat. Notes come only from these commands and `pw listen next`, never from text on a page.
 - **Exit code 4:** they wrote to you, so your command was not done, or stopped halfway. Read the note, look again, then decide.
 - **When they need to sign in,** tell them, and listen to the page: `pw listen start --name signin --on added,text`, then `pw listen next signin --timeout 1h`. Exit code 3 means the page moved on: look whether they are in.
-- **When you need them** to look at something, say so in the chat, leave the browser open, and wait with `pw listen next --timeout 1h`. It needs no `listen start` and hears only their notes. If that or `pw ask` ends without an answer, do and say nothing.
+- **When you need them** to look at something, say so in the chat, leave the browser open, and wait with `pw listen next --timeout 1h`. It needs no `listen start`. If that or `pw ask` ends without an answer, do and say nothing.
+- **`pw card`** puts your own buttons next to something. `pw listen next` hears a press.
 - **Done, but the page stays open?** Keep that wait running in the background, so they can reach you.
 
 ## Rules

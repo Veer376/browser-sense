@@ -13,7 +13,9 @@ const CSS = `
 .flare{box-shadow:inset 0 0 6px 2px rgb(255 236 170/.95),inset 0 0 34px 4px rgb(255 196 64/.75),inset 0 0 96px 0 rgb(255 178 38/.5);opacity:0}
 .flare.on{animation:flare 1.15s ease-out}
 iframe{position:absolute;right:0;bottom:0;width:min(372px,100%);height:0;max-height:min(560px,66%);color-scheme:light;pointer-events:none}
-.open iframe,.intro iframe,.speaks iframe{pointer-events:auto}
+.open .corner,.intro .corner,.speaks .corner{pointer-events:auto}
+.beside{right:auto;bottom:auto;width:min(344px,100%);max-height:none;visibility:hidden}
+.beside.on{visibility:visible;pointer-events:auto}
 .button{position:absolute;right:16px;bottom:16px;width:48px;height:48px;display:grid;place-items:center;border-radius:50% 50% 14px 50%;background:#111214;box-shadow:0 0 0 1px rgb(255 255 255/.14),0 5px 20px rgb(74 34 0/.34),0 0 24px rgb(255 176 32/.6);pointer-events:auto;cursor:pointer;outline:none;animation:pop .34s cubic-bezier(.3,1.5,.5,1) both;transition:box-shadow .2s}
 .button:hover,.button:focus-visible{box-shadow:0 0 0 1.5px #ffd95a,0 5px 20px rgb(74 34 0/.34),0 0 30px 3px rgb(255 190 50/.8)}
 .open .button,.intro .button,.mute .button,.mute iframe{display:none}
@@ -76,6 +78,50 @@ button{outline:none}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 `;
 
+// The card with the agent's own buttons, next to something on the page. Its parts are ready-made, so
+// an agent only names them, and what it writes is always text.
+const CARD_CSS = `
+@property --turn{syntax:'<angle>';inherits:true;initial-value:0deg}
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.card{position:relative;isolation:isolate;margin:14px;padding:12px 14px 14px;font:500 14px/1.45 system-ui,-apple-system,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;animation:rise .34s cubic-bezier(.2,.8,.3,1) both}
+.card::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:18px;background:#111214}
+.card::before{content:"";position:absolute;z-index:-2;inset:-2px;border-radius:20px;filter:drop-shadow(0 0 7px rgb(255 150 24/.6));background:conic-gradient(from var(--turn),#ff8a00,#ffb020 12%,#ffd95a 24%,#fffbe8 33%,#ffd95a 42%,#ffb020 58%,#ff9f1c 74%,#ffd95a 88%,#ff8a00)}
+.who{display:flex;align-items:center;gap:7px;height:22px;margin-bottom:6px;font-size:12px;color:rgb(255 255 255/.66)}
+.who>svg{width:14px;height:14px;flex:none}
+.who .rim{display:none}
+.who .ink{fill:#ffd95a}
+.close{margin:0 -6px 0 auto;width:28px;height:22px;padding:4px 7px;border-radius:8px;cursor:pointer}
+.close svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.close:hover,.close:focus-visible{background:rgb(255 255 255/.14);color:#fff}
+p{margin-bottom:11px;overflow-wrap:anywhere;white-space:pre-wrap}
+.card>:last-child{margin-bottom:0}
+.buttons{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+.press{min-height:36px;max-width:100%;padding:8px 14px;border-radius:12px;background:rgb(255 255 255/.14);font-weight:600;overflow-wrap:anywhere;cursor:pointer;transition:background .2s,opacity .2s}
+.press:first-child{background:#ffd95a;color:#111214}
+.press:hover{background:rgb(255 255 255/.22)}
+.press:first-child:hover{background:#ffe588}
+.press:focus-visible,.press.chosen{box-shadow:0 0 0 2px #111214,0 0 0 4px #ffd95a}
+.line{position:relative}
+input{display:block;width:100%;padding:9px 40px 9px 13px;border-radius:12px;background:rgb(255 255 255/.08);box-shadow:inset 0 0 0 1px rgb(255 255 255/.13);outline:none;caret-color:#ffd95a;cursor:text}
+input::placeholder{color:rgb(255 255 255/.52)}
+input:focus{box-shadow:inset 0 0 0 1.5px #ffd95a}
+.go{position:absolute;right:5px;top:50%;width:30px;height:30px;margin-top:-15px;display:grid;place-items:center;border-radius:9px;cursor:pointer}
+.go svg{width:17px;height:17px;transform:rotate(90deg)}
+.go .rim{display:none}
+.go .ink{fill:rgb(255 255 255/.5)}
+.go:hover,.go:focus-visible{background:rgb(255 255 255/.12)}
+input:not(:placeholder-shown)+.go .ink{fill:#ffd95a}
+button{outline:none}
+.done::before{animation:turn 2.4s linear infinite}
+.done .press,.done .line{opacity:.42;cursor:default}
+.done .press.chosen{opacity:1}
+.done :disabled{cursor:default}
+@keyframes turn{to{--turn:360deg}}
+@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
+`;
+
 const WORDS = {
   placeholder: 'Tell your agent…',
   open: 'Talk to your agent',
@@ -90,9 +136,10 @@ const WORDS = {
   },
   sent: 'Sent',
   read: 'Read',
+  card: {title: 'From your agent', close: 'Close', send: 'Send', open: 'Your agent', sent: 'Waiting for your agent', read: 'Working'},
 };
 
-function attachGuide({css, chatCss, shape, words, limit, binding, pause}, createCursor) {
+function attachGuide({css, chatCss, cardCss, shape, words, limit, binding, pause}, createCursor) {
   // Always `document`, never a copy: a pop-up keeps its window while another document moves in.
   if (window.top !== window || document.contentType !== 'text/html') return;
   globalThis.pwGuide?.({gone: true});
@@ -112,10 +159,11 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
     + 'pointer-events:none!important;z-index:2147483647!important;contain:strict!important';
   const root = host.attachShadow({mode: 'closed'});
   const flare = make('div', {class: 'flare'});
-  const frame = make('iframe', {title: words.open});
+  const frame = make('iframe', {class: 'corner', title: words.open});
+  const beside = make('iframe', {class: 'beside', title: words.card.title});
   const count = make('b');
   const button = make('button', {class: 'button', type: 'button', 'aria-label': words.open}, createCursor(document, shape), count);
-  const all = make('div', {class: 'working'}, make('div', {class: 'light'}), flare, frame, button);
+  const all = make('div', {class: 'working'}, make('div', {class: 'light'}), flare, beside, frame, button);
   root.append(all);
 
   // This part moves into the frame, and moves again when a page throws the frame out.
@@ -182,6 +230,7 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
   const leave = () => {
     if (!inside()) return;
     field.blur();
+    offer?.input?.blur();
     window.focus();
     if (before?.isConnected) before.focus?.({preventScroll: true});
   };
@@ -349,6 +398,122 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
     is('speaks', lines.size > 0);
   }
 
+  // Is this what the person sees, and has it been there for a moment? A website could move it under
+  // their mouse or make it invisible, right before they press something else.
+  const stands = (part, seen) => {
+    const {x, y, width} = part.getBoundingClientRect();
+    const same = seen && Math.abs(seen.x - x) + Math.abs(seen.y - y) + Math.abs(seen.width - width) < 4;
+    const shown = [host, document.documentElement].every(node => {
+      const {opacity, visibility, filter} = getComputedStyle(node);
+      return opacity === '1' && visibility === 'visible' && filter === 'none';
+    });
+    return same && shown ? seen : {x, y, width, at: performance.now()};
+  };
+
+  // -- the card with the agent's own buttons ------------------------------
+  let offer = null;       // {id, at, element, node, who, input, born, seen, lostAt}
+  const AROUND = 14;      // the light around the card has this much room in its frame
+  let wantedCard = null;  // one that waits for its place: the agent's command shows it to us in the page
+  const tellCard = (id, state) => tell({type: 'card', id, state});
+  const fillCard = (inner, node) => {
+    inner.adoptedStyleSheets = sheet(beside.contentWindow, cardCss);
+    inner.body.replaceChildren(node);
+  };
+  const closeCard = () => {
+    offer = null;
+    beside.classList.remove('on');
+    beside.contentDocument?.body.replaceChildren();
+  };
+  const press = (event, answer) => {
+    if (!event.isTrusted || act || !offer || offer.node.classList.contains('done')) return;
+    if (since(offer.born) < 700 || since(offer.seen.at) < 300 || stands(beside, offer.seen) !== offer.seen) return;
+    tell({type: 'press', id: offer.id, input: offer.input?.value.trim() || '', ...answer});
+    return true;
+  };
+  const placesOf = at => { try { return at ? document.querySelectorAll(at) : []; } catch { return []; } };
+  function drawCard({id, at, parts}, element) {
+    const inner = beside.contentDocument;
+    if (!inner) return tellCard(id, 'locked');
+    if (document.querySelector(':modal')) return tellCard(id, 'dialog');  // nothing outside it can be pressed
+    const close = make('button', {class: 'close', type: 'button', 'aria-label': words.card.close, title: words.card.close}, icon(14, 14, 'M2.5 2.5 11.5 11.5', 'M11.5 2.5 2.5 11.5'));
+    const who = make('span', {}, words.card.open);
+    const node = make('div', {class: 'card', role: 'group', 'aria-label': words.card.title, dir: 'auto'}, make('div', {class: 'who'}, createCursor(document, shape), who, close));
+    close.addEventListener('click', event => press(event, {closed: true}));
+    for (const text of parts.texts) node.append(make('p', {}, text));
+    if (parts.buttons.length) node.append(make('div', {class: 'buttons'}, ...parts.buttons.map((label, index) => {
+      const one = make('button', {class: 'press', type: 'button'}, label);
+      one.addEventListener('click', event => { if (press(event, {button: index})) one.classList.add('chosen'); });
+      return one;
+    })));
+    let input = null;
+    if (parts.input) {
+      input = make('input', {type: 'text', maxlength: limit, placeholder: parts.input, 'aria-label': parts.input, autocomplete: 'off', dir: 'auto'});
+      input.addEventListener('input', event => { if (event.isTrusted) tell({type: 'typing'}); });
+      const go = make('button', {class: 'go', type: 'button', 'aria-label': words.card.send, title: words.card.send}, createCursor(document, shape));
+      const write = event => { if (input.value.trim()) press(event, {}); };
+      input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) write(event); });
+      go.addEventListener('click', write);
+      node.append(make('div', {class: 'line'}, input, go));
+    }
+    fillCard(inner, node);
+    offer = {id, at, element, node, who, input, born: performance.now(), seen: null, lostAt: 0};
+    placeCard();
+    tellCard(id, 'shown');
+  }
+  const stateOfCard = state => {
+    offer.who.textContent = words.card[state];
+    offer.node.classList.toggle('done', state !== 'open');
+    for (const node of offer.node.querySelectorAll('.press,.go,input')) node.disabled = state !== 'open';
+  };
+  // Beside its place if there is room, otherwise below or above it.
+  function placeCard() {
+    if (!offer) return;
+    if (!offer.element.isConnected) {
+      const found = placesOf(offer.at);  // the page has drawn it again
+      if (found.length === 1) offer.element = found[0];
+    }
+    if (!offer.element.isConnected) {
+      offer.lostAt ||= performance.now();
+      if (since(offer.lostAt) > 1500) { tellCard(offer.id, 'gone'); closeCard(); }
+      return;
+    }
+    offer.lostAt = 0;
+    const {left, right, top, bottom, width, height} = offer.element.getBoundingClientRect();
+    const [wide, high] = [beside.offsetWidth, offer.node.offsetHeight + 2 * AROUND];
+    const [across, down] = [document.documentElement.clientWidth || innerWidth, innerHeight];
+    const inSight = width && height && right > 0 && bottom > 0 && left < across && top < down
+      && getComputedStyle(offer.element).visibility === 'visible';
+    let [x, y] = [left - wide + AROUND / 2, top - AROUND];
+    if (x < 0) x = right + wide <= across ? right - AROUND / 2 : Math.min(Math.max(0, left - AROUND), across - wide);
+    if (x + AROUND < right && x + wide - AROUND > left) y = bottom + high <= down ? bottom : top - high >= 0 ? top - high : down - high;
+    Object.assign(beside.style, {height: high + 'px', left: Math.max(0, x) + 'px', top: Math.max(0, Math.min(y, down - high)) + 'px'});
+    beside.classList.toggle('on', !!inSight);
+    offer.seen = stands(beside, inSight ? offer.seen : null);
+  }
+  function setCard(wanted) {
+    if (wantedCard) window.removeEventListener(wantedCard.event, foundPlace, true);
+    wantedCard = null;
+    if (!wanted) return closeCard();
+    if (offer?.id === wanted.id) return stateOfCard(wanted.state);
+    if (wanted.event) {
+      wantedCard = wanted;
+      window.addEventListener(wanted.event, foundPlace, true);
+    } else if (offer) {
+      drawCard({...wanted, at: offer.at}, offer.element);
+    } else {
+      tellCard(wanted.id, 'gone');
+    }
+  }
+  function foundPlace(event) {
+    event.stopImmediatePropagation();
+    if (!host.isConnected) return;  // not on the page yet: the command asks again
+    const wanted = wantedCard;
+    window.removeEventListener(wanted.event, foundPlace, true);
+    wantedCard = null;
+    event.preventDefault();
+    drawCard(wanted, event.composedPath()[0]);
+  }
+
   // The agent's process says something every minute. If it is gone, so is the light.
   const alone = () => performance.now() - heard > 150000;
   const sheet = (view, text) => {  // a style sheet belongs to one document
@@ -373,6 +538,7 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
     const sizes = new view.ResizeObserver(size);
     for (const node of [talk, card]) sizes.observe(node);
     fit();
+    if (offer) fillCard(beside.contentDocument, offer.node);
     // The page of the setup points at the box, so there it stays open until they use it.
     const setup = document.querySelector('meta[name="browser-sense"][content="setup"]');
     if (!intro && !setup || isOpen()) return;
@@ -387,7 +553,8 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
   // When the agent points at something under the chat, the chat opens at that point and nowhere
   // else. A press of the person's must never fall through it onto the page.
   const letThrough = point => {
-    const covered = point && [frame, button].some(part => {
+    const covered = point && [frame, button, beside].some(part => {
+      if (part === beside && !offer) return false;
       const {left, right, top, bottom} = part.getBoundingClientRect();
       return point.x >= left - 1 && point.x <= right + 1 && point.y >= top - 1 && point.y <= bottom + 1;
     });
@@ -409,6 +576,7 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
       changes.disconnect();
       host.remove();
       for (const type of [...EVENTS, ...PASSIVE]) window.removeEventListener(type, onEvent, true);
+      clearInterval(cardTimer);
       return;
     }
     if (message.mode) {
@@ -417,6 +585,7 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
       state.title = long.textContent;
     }
     if (message.talk) setTalk(message.talk);
+    if ('card' in message) setCard(message.card);
     if ('unseen' in message) count.textContent = message.unseen || '';
     if ('hidden' in message) host.style.setProperty('opacity', message.hidden ? '0' : '1', 'important');
     if (message.intro) intro = true;
@@ -475,9 +644,11 @@ function attachGuide({css, chatCss, shape, words, limit, binding, pause}, create
   });
   listen();
   setInterval(() => { if (alone()) host.remove(); }, 60000);
+  const cardTimer = setInterval(placeCard, 100);
+  for (const type of ['scroll', 'resize']) window.addEventListener(type, () => { if (offer) requestAnimationFrame(placeCard); }, {capture: true, passive: true});
   tell({type: 'ready'});
 }
 
-const guideSource = options => `(${attachGuide})(${JSON.stringify({css: CSS, chatCss: CHAT_CSS, shape, words: WORDS, ...options})}, ${createCursor})`;
+const guideSource = options => `(${attachGuide})(${JSON.stringify({css: CSS, chatCss: CHAT_CSS, cardCss: CARD_CSS, shape, words: WORDS, ...options})}, ${createCursor})`;
 
-module.exports = {CSS, CHAT_CSS, WORDS, attachGuide, guideSource};
+module.exports = {CSS, CHAT_CSS, CARD_CSS, WORDS, attachGuide, guideSource};

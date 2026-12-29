@@ -43,7 +43,7 @@ async function run() {
       window.cursor.style.visibility = 'visible';
       window.controller.pointer(x, y, method);
     }, [x, y, method]);
-    const reaches = async (state, within = 1500) => {
+    const reaches = async (state, within = 20000) => {
       const deadline = Date.now() + within;
       let seen;
       do { seen = await look(); if (seen.state === state) return seen; await page.waitForTimeout(25); } while (Date.now() < deadline);

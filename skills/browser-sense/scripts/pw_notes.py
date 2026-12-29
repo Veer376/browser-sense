@@ -28,7 +28,7 @@ LOOK_SECONDS = 0.3
 PAUSE_SECONDS = 8.0
 PATIENCE_SECONDS = 60.0
 # Besides everything that clicks or types: these change something the person may be writing about.
-ALSO_ACTS = frozenset(("run-code", "close", "tab-new", "tab-close", "dialog-accept", "dialog-dismiss", "point"))
+ALSO_ACTS = frozenset(("run-code", "close", "tab-new", "tab-close", "dialog-accept", "dialog-dismiss", "point", "card"))
 
 
 class Mail:
@@ -78,7 +78,10 @@ class Mail:
         if not unread:
             return False
         notes = self._for_the_agent([note for _path, note in unread])
-        print(json.dumps({"status": "note", "notes": notes}, ensure_ascii=False), flush=True)
+        said: dict = {"status": "note", "notes": notes}
+        if len(notes) == 1 and "card" in notes[0]:
+            said = {"status": "closed" if notes[0].pop("closed", False) else "press", **notes[0]}
+        print(json.dumps(said, ensure_ascii=False), flush=True)
         for path, _note in unread:
             with contextlib.suppress(OSError):
                 system.replace(path, self.folder / f"read{path.name[2:]}")
@@ -178,13 +181,44 @@ class Mail:
                 question.unlink(missing_ok=True)
             reply.unlink(missing_ok=True)
 
+    # -- the agent's own buttons (pw_card.py) ----------------------------
+
+    def card(self) -> dict:
+        """The card that is on the page now, or nothing."""
+        card = self._read(self.folder / "card.json")
+        return card if card and self.card_state(card.get("id")) == "shown" else {}
+
+    def card_state(self, card_id: str | None) -> str | None:
+        state = self._read(self.folder / "card-state.json")
+        return state.get("state") if card_id and state.get("id") == card_id else None
+
+    def show_card(self, card: dict) -> None:
+        self._write("card.json", card)
+
+    def clear_card(self) -> None:
+        for name in ("card.json", "card-state.json"):
+            (self.folder / name).unlink(missing_ok=True)
+
+    def card_is_gone(self) -> bool:
+        return self.card_state(self._read(self.folder / "card.json").get("id")) == "gone"
+
+    def lost_card(self) -> dict | None:
+        """Nobody can press a card any more when its place has left the page. Says so once."""
+        if not self.card_is_gone():
+            return None
+        card = self._read(self.folder / "card.json")
+        self.clear_card()
+        return {"status": "lost", "card": card.get("name"), "reason": "gone",
+                "hint": "What the card was next to has left the page. Look at the page, and show a new card if you still need one."}
+
     def forget(self) -> None:
         shutil.rmtree(self.folder, ignore_errors=True)
 
 
 def _written(note: dict, order: list | None) -> dict:
     """What the agent gets. `order` are the pages that are open now, by tab, or None if nobody knows."""
-    written = {"text": note["text"]}
+    pressed = isinstance(note.get("card"), str)
+    written = {key: note[key] for key in ("card", "button", "input", "closed") if key in note} if pressed else {"text": note["text"]}
     with contextlib.suppress(KeyError, TypeError, ValueError, OverflowError):
         moment = dt.datetime.fromtimestamp(note["at"] / 1000, tz=dt.timezone.utc)
         written["at"] = moment.isoformat(timespec="seconds").replace("+00:00", "Z")

@@ -85,6 +85,14 @@ class ChatE2E(unittest.TestCase):
     def tell(self, text: str) -> None:
         self.person(f"await openBox(); await write({json.dumps(text)}); await press('Enter'); await wait(150)")
 
+    def clock(self, code: str) -> None:
+        """The chat's own clock. A press "at once" would otherwise depend on how fast this computer is."""
+        self.person(f"""const worlds = [];
+            cdp.on('Runtime.executionContextCreated', ({{context}}) => worlds.push(context));
+            await cdp.send('Runtime.enable');
+            const {{id}} = worlds.filter(world => world.name === 'browser-sense').pop();
+            await cdp.send('Runtime.evaluate', {{expression: {json.dumps(code)}, contextId: id}});""")
+
     def paid(self) -> str:
         return self.ok("eval", "() => document.getElementById('paid').textContent")
 
@@ -162,20 +170,12 @@ class GuideE2E(ChatE2E):
     def test_a_button_that_comes_up_under_a_press_was_not_meant(self):
         choice = "node => className(node) === 'choice'"
 
-        def clock(code: str) -> None:
-            """The chat's own clock. A press "at once" would otherwise depend on how fast this computer is."""
-            self.person(f"""const worlds = [];
-                cdp.on('Runtime.executionContextCreated', ({{context}}) => worlds.push(context));
-                await cdp.send('Runtime.enable');
-                const {{id}} = worlds.filter(world => world.name === 'browser-sense').pop();
-                await cdp.send('Runtime.evaluate', {{expression: {json.dumps(code)}, contextId: id}});""")
-
-        clock("{ const now = performance.now(); performance.now = () => now; }")
+        self.clock("{ const now = performance.now(); performance.now = () => now; }")
         waiting = self.ask("Send it?", "--choice", "Yes")
         self.eventually(self.asked, "missing choice")
         self.person(f"await click(...await middle({choice})); await wait(300)")
         self.assertTrue(self.asked(), "it took the press for an answer")
-        clock("delete performance.now")
+        self.clock("delete performance.now")
         self.person(f"await wait(800); await click(...await middle({choice}))")
         self.assertEqual(self.answered(waiting), {"status": "answer", "answer": "Yes"})
 

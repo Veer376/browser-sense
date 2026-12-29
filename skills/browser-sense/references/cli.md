@@ -16,11 +16,12 @@
 | `pw listen start`, `next`, `list`, `stop` | Wakes you when the page changes. See [listening.md](listening.md). |
 | `pw ask "Seat?" --choice Window --choice Aisle` | Wait for one button or typed reply in the page. See [Notes from the person](#notes-from-the-person). |
 | `pw notes`, `pw say "<text>"` | Reads what the person wrote to you in the page, and answers there. See [Notes from the person](#notes-from-the-person). |
+| `pw card [name] --at <target> --text … --button … --input …`, `pw card --clear` | Puts your own buttons next to something. See [Your own buttons](#your-own-buttons). |
 | `pw point <target> <text>`, `pw point --clear` | Shows or clears a labeled ring in the current tab. |
 | `pw pair --install`, `pw unpair` | Connects or forgets the person's own Chrome. See [logins.md](logins.md). |
 | `pw diagnose [--failures] [--limit 10] [--json]` | Your recent commands: how long each took and why it failed. |
 
-`pw listen --help`, `pw listen next --help`, `pw notes --help`, `pw say --help`, `pw ask --help` and `pw point --help` work without a browser session.
+`pw listen --help`, `pw listen next --help`, `pw notes --help`, `pw say --help`, `pw ask --help`, `pw card --help` and `pw point --help` work without a browser session.
 
 ## Used most from Playwright CLI
 
@@ -58,6 +59,30 @@ pw point --clear
 ```
 
 Use one snapshot ref or a selector that matches exactly one element. If the element is out of sight, the page scrolls to it; if it is hidden, the command fails. The ring follows the element when it moves, and the label shows your words as plain text. The website can read them, so leave out what it should not know. It stays out of the way of clicks and does not change the site's own elements or wake `pw listen`. A new point replaces the previous one in that tab. Clear it when you are done. It also goes when the page reloads or draws that element again.
+
+## Your own buttons
+
+You can offer the person what to do next, right where they are looking. A mail is written, and next to it are your buttons:
+
+```bash
+pw card draft --at "#compose" --text "Your answer to Maya is ready." \
+  --button "Send it" --button "Shorter" --input "Or tell me what to change"
+pw listen next --timeout 1h
+```
+
+A press wakes you: `{"status": "press", "card": "draft", "button": "Shorter", "input": ""}`. When they only wrote something, `button` is `null` and `input` has their words. Do it, then change the card. Without `--at` it stays where it is:
+
+```bash
+pw card draft --text "Shorter now. Better?" --button "Send it" --button "Undo"
+```
+
+- The parts are ready-made: texts, up to 8 buttons and one text field. The first button stands out. Everything you write is shown as plain text. A card with only a text says what you are doing, such as "Sending it".
+- A press comes before your next click, like a note (exit code 4), and it counts once. The card then says that it waits for you, and "Working" once you have heard it, until you change it.
+- **A button does nothing by itself.** You do what it says, for example `pw click` on the website's own Send. A press is a yes to what was on the page at that moment, and to nothing else. Look at the page again before you send, pay or delete, and ask again if it has changed.
+- Only the person can press it. A website can see that something is there, but it cannot read it or press it.
+- `"status": "closed"` means they have closed the card. Take that as a no, and do not show it again unasked.
+- The card stays next to its target when the page moves or draws it again. Exit code 3 with `"reason": "gone"` means the target has left the page before they pressed anything. Remove a card that is no longer needed: `pw card --clear`.
+- There is one card at a time. It does not work next to something inside a frame, or while the website shows a dialog. For a question that belongs to nothing on the page, use `pw ask`.
 
 ## Uploads
 

@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Inbox</title><meta name="viewport" content="width=device-width">
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif;color:#1f2328;background:#f3f5f9;height:100vh;display:grid;grid-template:56px 1fr/212px 1fr;overflow:hidden}
+header{grid-column:1/3;display:flex;align-items:center;gap:20px;padding:0 20px}header b{font-size:19px;width:172px;color:#2b5fd9}header div{flex:1;max-width:620px;height:38px;border-radius:19px;background:#e6eaf2;padding:8px 18px;color:#6a7280}
+nav{padding:6px 12px}nav a{display:flex;justify-content:space-between;padding:7px 14px;border-radius:16px;color:#3c4350}nav a.on{background:#d5e2ff;font-weight:650}nav button{font:600 14px system-ui;border:0;border-radius:14px;padding:13px 22px;background:#fff;box-shadow:0 1px 4px #0002;margin:2px 0 14px}
+main{background:#fff;border-radius:16px 16px 0 0;margin-right:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:170px 1fr 70px;gap:14px;padding:11px 20px;border-bottom:1px solid #edf0f4;color:#5b6370;white-space:nowrap}.row b{color:#1f2328}.row span{overflow:hidden;text-overflow:ellipsis}.row i{font-style:normal;text-align:right;font-size:12px}.row.new b,.row.new span b{font-weight:700}
+#compose{position:fixed;right:84px;bottom:0;width:470px;background:#fff;border-radius:12px 12px 0 0;box-shadow:0 8px 30px #0003;overflow:hidden}
+#compose h2{margin:0;padding:10px 16px;background:#eef2fa;font-size:14px}.line{padding:8px 16px;border-bottom:1px solid #edf0f4;color:#6a7280}.line b{color:#1f2328;font-weight:500}
+#draft{padding:14px 16px 8px;min-height:176px;white-space:pre-wrap;outline:none}#bar{padding:10px 16px 14px;display:flex;align-items:center;gap:14px;color:#6a7280}
+#send{font:600 14px system-ui;border:0;border-radius:18px;padding:9px 24px;background:#2b5fd9;color:#fff}#sent{position:fixed;left:24px;bottom:24px;background:#1f2328;color:#fff;border-radius:8px;padding:13px 20px;display:none}
+</style>
+<header><b>Postbox</b><div>Search in mail</div></header>
+<nav><button>New message</button><a class="on"><span>Inbox</span><span>4</span></a><a>Starred</a><a>Sent</a><a><span>Drafts</span><span>1</span></a><a>Archive</a></nav>
+<main id="list"></main>
+<section id="compose"><h2>Re: Dinner next week</h2><div class="line">To <b>Maya Lindqvist</b></div><div id="draft" contenteditable="true">Hi Maya,
+
+thank you so much for your message, I was really happy to hear from you! I would absolutely love to have dinner next week. I had a look at my calendar and Friday at 7 would be perfect for me, if that also works for you.
+
+See you soon,
+Tom</div><div id="bar"><button id="send">Send</button>Draft saved</div></section>
+<div id="sent">Message sent</div>
+<script>
+const mails=[['Maya Lindqvist','Dinner next week','Thursday or Friday, both work for me. You choose!','10:42',1],['City Library','Your book is ready','You can pick it up until 9 January.','09:15',1],['Jonas Berg','Photos from the hike','I put them all in one folder, have a look','08:51',1],['Rail Travel','Your ticket to Lund','Departure 14:08 from platform 3','Mon',1],['Studio North','Invoice for December','Thank you for working with us this year','Mon'],['Elin Sand','Re: Keys','They are under the blue pot, as always','Sun'],['Weekly Garden','What to plant in January','Five things that grow in the cold','Sun'],['Maya Lindqvist','Re: Re: The recipe','Two eggs, not three. Trust me on this','Sat'],['Dentist Hall','Reminder: 12 January, 8:30','Please bring your card','Fri'],['Jonas Berg','Skates?','The lake is frozen again','Fri'],['Bank of the North','Your statement is here','Open it in your online bank','Thu'],['Elin Sand','Birthday list','I wrote down what we still need','Thu']];
+const el=(name,cls,...kids)=>{const node=document.createElement(name);if(cls)node.className=cls;node.append(...kids);return node};
+for(const [who,what,more,when,fresh] of mails){const bold=text=>{const b=el('b','',text);b.style.fontWeight=fresh?700:400;return b};list.append(el('div','row',bold(who),el('span','',bold(what),' · '+more),el('i','',when)))}
+send.onclick=()=>{compose.remove();sent.style.display='block';window.wasSent=(window.wasSent||0)+1};
+</script></html>

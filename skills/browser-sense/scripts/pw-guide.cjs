@@ -12,6 +12,8 @@
 //   browser.json          the chat is on the screen: the id of this process
 //   ask.json              one pending question, owned by the waiting command
 //   answer-<id>.json      its first reply, shared across tabs
+//   card.json             the agent's own buttons, next to something on one page
+//   card-state.json       what became of that card: shown, or why it is not
 //   tabs.json             the pages that are open, in the order of their tabs
 const fs = require('node:fs');
 const path = require('node:path');
@@ -60,6 +62,7 @@ function createGuide(folder, recorder) {
   let typingSince = 0;
   let unread = 0;               // notes that the agent has not read yet
   let question = null;
+  let card = null;              // the agent's own buttons: {id, name, parts, event, at, view, state, note}
   const acts = new Set();       // the calls of this command that have clicked or typed
   let Stop = Error;             // an error that Playwright passes on at once, and does not try again
   let watcher, timer, heartbeat, round;
@@ -108,7 +111,7 @@ function createGuide(folder, recorder) {
     for (const view of views.values()) {
       const lines = shownIn(view);
       if (question) lines.push({...question, from: 'agent'});
-      const wanted = {mode: mode(), talk: lines, unseen};
+      const wanted = {mode: mode(), talk: lines, unseen, card: cardIn(view)};
       const known = JSON.stringify(wanted);
       if (known === view.known) continue;
       view.known = known;
@@ -128,6 +131,44 @@ function createGuide(folder, recorder) {
     return ask;
   }
 
+  // Until it has found its place, every page waits for the card. The command shows it to one of them.
+  const cardIn = view => card && (!card.page || card.page === view.page)
+    ? {id: card.id, parts: card.parts, at: card.at, event: card.event, state: card.state} : null;
+  const finishCard = state => {
+    write('card-state.json', {id: card.id, state});
+    card = null;
+    refresh();
+  };
+  function readCard(names, waiting) {
+    const now = names.includes('card.json') ? read('card.json') : null;
+    if (!now) card = null;
+    else if (now.id !== card?.id && read('card-state.json')?.id !== now.id)
+      card = {...now, page: now.event ? null : card?.page, state: 'open', note: ''};
+    else if (card?.note && card.state === 'sent' && !waiting.has(card.note)) card.state = 'read';
+  }
+  // The person has pressed one of the agent's buttons. It waits for the agent like a note.
+  function pressed(view, {id, button, input, closed}) {
+    if (card?.id !== id || card.page !== view.page || card.state !== 'open' || view.act || view.hidden) return;
+    const label = card.parts.buttons[button] ?? null;
+    const words = String(input).slice(0, LIMIT);
+    if (!closed && label === null && !words) return;
+    card.note = keep(view, label ?? words, closed ? {card: card.name, closed: true} : {card: card.name, button: label, input: words});
+    card.state = 'sent';
+    if (closed) finishCard('closed');
+    look();
+  }
+  function placed(view, {id, state}) {
+    if (card?.id !== id) return;
+    if (state === 'shown') {
+      card.page = view.page;
+      write('card-state.json', {id, state});
+      refresh();
+    } else if (state !== 'gone' || card.page === view.page || !card.event) {
+      // Once the agent has heard a press, it knows more about this place than we do.
+      finishCard(state === 'gone' && card.state === 'read' ? 'over' : state);
+    }
+  }
+
   // Reads the folder again. It says all there is to know, so a missed event does no harm.
   function sort() {
     const names = fs.readdirSync(folder).sort();
@@ -143,6 +184,7 @@ function createGuide(folder, recorder) {
       .map(([name, pid]) => ({name, pid: Number(pid), doing: read(name)?.doing}));
     for (const {name, pid} of commands) if (!alive(pid)) remove(name);
     unread = waiting.size;
+    readCard(names, waiting);
     if (context) context.__pwNote = unread > 0;
     refresh();
   }
@@ -158,18 +200,22 @@ function createGuide(folder, recorder) {
     }
   }
 
-  function receive(view, text) {
+  const receive = (view, text) => {
     text = text.trim().slice(0, LIMIT);
-    if (!text) return;
+    if (text) keep(view, text);
+    look();
+  };
+  // Something from the person that waits until the agent reads it.
+  function keep(view, text, more) {
     const id = crypto.randomUUID().slice(0, 8);
     const at = Date.now();
     // Which page, and not which number: the numbers change when a tab is closed before the agent reads this.
     const url = quietly(() => view.page.mainFrame().url().slice(0, LIMIT));
-    write(`in-${at}-${id}.json`, {id, text, at, page: view.id, url});
-    talk.push({id, from: 'person', text, at, read: false, seen: true});
+    write(`in-${at}-${id}.json`, {id, text, at, page: view.id, url, ...more});
+    if (text) talk.push({id, from: 'person', text, at, read: false, seen: true});
     introduced = true;
     fs.writeFileSync(KNOWN(folder), '', {mode: 0o600});
-    look();
+    return id;
   }
 
   // Only code in our own world of the page can call this.
@@ -178,6 +224,7 @@ function createGuide(folder, recorder) {
     if (message.type === 'ready') {
       Object.assign(view, {contextId: executionContextId, hidden: filming, known: ''});
       if (!watcher) open();
+      if (card?.page === view.page) finishCard(card.state === 'read' ? 'over' : 'gone');  // another page came
       send(view, {intro: !introduced, hidden: filming, act: view.act, must: true,
         draft: view.draft && {...view.draft, idle: Date.now() - view.last}});
       return refresh();
@@ -185,6 +232,9 @@ function createGuide(folder, recorder) {
     if (executionContextId !== view.contextId) return;
     if (message.type === 'send' || message.active) view.last = Date.now();
     if (message.type === 'introduced') introduced = true;
+    else if (message.type === 'card') placed(view, message);
+    else if (message.type === 'press') { typing(false); pressed(view, message); }
+    else if (message.type === 'typing') typing(true);
     else if (message.type === 'send') {
       // Recheck at delivery: a different tab may already have answered or the waiter may have died.
       const ask = view.act || view.hidden ? null : pending();
@@ -220,7 +270,7 @@ function createGuide(folder, recorder) {
 
   function open() {
     fs.mkdirSync(folder, {recursive: true, mode: 0o700});
-    remove('typing');
+    ['typing', 'card.json', 'card-state.json'].forEach(remove);
     write('browser.json', {pid: process.pid});
     count();
     watcher = fs.watch(folder, look);
@@ -288,6 +338,7 @@ function createGuide(folder, recorder) {
         views.set(page, view);
         count();
         page.on('close', () => {
+          if (card?.page === page) quietly(() => finishCard(card.state === 'read' ? 'over' : 'gone'));
           views.delete(page);
           count();
         });
@@ -360,7 +411,7 @@ function createGuide(folder, recorder) {
       clearTimeout(timer);
       clearInterval(heartbeat);
       clearInterval(round);
-      quietly(() => ['browser.json', 'tabs.json', 'typing'].forEach(remove));
+      quietly(() => ['browser.json', 'tabs.json', 'typing', 'card.json', 'card-state.json'].forEach(remove));
       await soon(Promise.all([...views.values()].map(view => send(view, {gone: true}))));
     },
     views,

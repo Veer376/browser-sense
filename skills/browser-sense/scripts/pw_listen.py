@@ -1314,7 +1314,7 @@ def _next(options: argparse.Namespace, bridge: Bridge) -> int:
             reason = entry.get("lost_reason", "page_changed")
             raise ListenError(f"Listener {options.name!r} was lost ({reason}). "
                               "Start it again with `pw listen start`.")
-    elif not registry and bridge.mail.on_screen():
+    elif bridge.mail.on_screen() and (not registry or bridge.mail.card() and not _expectations(registry, None)):
         return _wait_for_note(options, bridge)
     elif not _expectations(registry, None):
         raise ListenError("No active listeners. Start one with `pw listen start [target] --name NAME`.")
@@ -1336,19 +1336,22 @@ def _timed_out(name: str | None, started: float, skipped_self: int = 0, held_up:
 
 def _wait_for_note(options: argparse.Namespace, bridge: Bridge) -> int:
     """Nothing on the page is listened to, but the person can still write."""
-    print("No listener is running, so this waits only for what the person writes in the page.", file=sys.stderr)
+    print("No listener is running, so this waits only for what the person writes or presses in the page.", file=sys.stderr)
     started = time.monotonic()
     with bridge.mail.doing("listening"):
         while True:
             with bridge.lock():
                 if bridge.mail.deliver():
                     return EXIT_EVENT
+                if lost := bridge.mail.lost_card():
+                    _emit(lost)
+                    return EXIT_LOST
             if not bridge.mail.on_screen():
                 _emit(lost_event([{"name": None, "reason": "closed"}]))
                 return EXIT_LOST
             if options.timeout is not None and time.monotonic() - started >= options.timeout:
                 return _timed_out(None, started)
-            while not bridge.mail.unread() and bridge.mail.on_screen() and (
+            while not bridge.mail.unread() and not bridge.mail.card_is_gone() and bridge.mail.on_screen() and (
                     options.timeout is None or time.monotonic() - started < options.timeout):
                 time.sleep(LOOK_SECONDS)
 
@@ -1439,6 +1442,9 @@ def _wait(options: argparse.Namespace, bridge: Bridge) -> int:
         with bridge.lock():
             if bridge.mail.deliver():
                 return EXIT_EVENT
+            if lost := bridge.mail.lost_card():
+                _emit(lost)
+                return EXIT_LOST
             registry = load_registry(bridge.root, bridge.session)
             expect = _expectations(registry, options.name)
             if not expect:
