@@ -1,5 +1,7 @@
 """`pw card` without a browser: its options, and what the agent hears."""
 
+from __future__ import annotations
+
 import argparse
 import contextlib
 import io
@@ -45,7 +47,7 @@ class CardTests(unittest.TestCase):
         self.assertEqual((options.name, options.at, options.text, options.button, options.input),
                          ("draft", "#compose", ["Ready?"], ["Send it", "Shorter"], "Or?"))
         for args in ([], ["draft"], ["--at", "#x"], ["--at", "#x", "--button", " "], ["--at", "#x", "--button", "a", "--button", "a"],
-                     ["--at", "#x", *["--button"] * 0, *(part for n in range(9) for part in ("--button", str(n)))],
+                     ["--at", "#x", *(part for n in range(9) for part in ("--button", str(n)))],
                      ["--clear", "--text", "no"], ["--at", "#x", "--button", "x" * 81]):
             with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
                 card.parse_args(args)
