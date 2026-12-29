@@ -283,6 +283,7 @@ class FirstRunE2E(unittest.TestCase):
         (self.root / "start.html").write_text('<a id="link" href="end.html">Next</a>', encoding="utf-8")
         (self.root / "end.html").write_text("Arrived", encoding="utf-8")
         url = self.serve(self.root)
+        self.pw("setup", "--json")  # pictures need Pillow
         self.open("open", url + "/start.html")
         time.sleep(10)  # The old page's clock will be well ahead of the new one's.
         start = time.monotonic()
