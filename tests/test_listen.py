@@ -151,6 +151,7 @@ class ParserTests(unittest.TestCase):
                 (["start", "#order", "--reload", "5m", "--match", "ok", "--stays", "2m"], "--stays"),
                 (["start", "#order", "--reload", "5m", "--key", "data-id"], "--key"),
                 (["start", "#order", "--reload", "5m", "--on", "text"], "--on"),
+                (["start", "e12", "--reload", "5m"], "CSS selector"),
             ):
                 stderr = io.StringIO()
                 with self.subTest(args=args), self.assertRaises(SystemExit) as ctx, contextlib.redirect_stderr(stderr):
@@ -159,11 +160,38 @@ class ParserTests(unittest.TestCase):
                 self.assertIn(expected, stderr.getvalue())
             # Reject a second listener when another active listener already exists
             active_registry(Path(directory), "other")
-            stderr = io.StringIO()
-            with self.assertRaises(SystemExit) as ctx, contextlib.redirect_stderr(stderr):
-                listen.main(["start", "#order", "--name", "order", "--reload", "5m"], fake.bridge)
-            self.assertEqual(ctx.exception.code, 2)
-            self.assertIn("another active listener", stderr.getvalue())
+            code, _, error = run_main(["start", "#order", "--name", "order", "--reload", "5m"], fake.bridge)
+            self.assertEqual(code, 2)
+            self.assertIn("without other listeners, and there is other", error)
+
+    def test_a_long_text_is_cut_around_the_difference(self):
+        self.assertEqual(listen.excerpt("short", "other"), "short")
+        old, new = ("a" * 1000 + middle + "b" * 1000 for middle in ("one", "two"))
+        for text, other, word in ((new, old, "two"), (old, new, "one")):
+            part = listen.excerpt(text, other)
+            self.assertIn(word, part)
+            self.assertLessEqual(len(part), listen.MAX_TEXT)
+            self.assertTrue(part.startswith("…") and part.endswith("…"))
+        self.assertTrue(listen.excerpt("a" * 1000, "a" * 1000 + "gone").startswith("…"))
+        self.assertTrue(listen.excerpt("a" * 1000, None).endswith("…"))
+
+    def test_the_time_until_the_next_reload_counts_across_waits(self):
+        idle = {"status": "idle"}
+        loaded = {"status": "reloaded", "text": "pending", "before": "pending", "matches": True}
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(listen.time, "sleep"):
+            root = Path(directory)
+            for due_in, reloads in ((600, 0), (-1, 1)):
+                active_registry(root, "order")
+                registry = listen.load_registry(root, "test-session")
+                registry["order"].update(reload_ms=600_000, last_text="pending",
+                                         next_reload_at=int((time.time() + due_in) * 1000))
+                listen.save_registry(root, "test-session", registry)
+                fake = FakeBridge(root, [idle, *[loaded] * reloads], default=idle)
+                with self.subTest(due_in=due_in):
+                    self.assertEqual(run_main(["next", "order", "--timeout", "300ms"], fake.bridge)[0], listen.EXIT_TIMEOUT)
+                    self.assertEqual(sum("tab.reload(" in code for code in fake.codes), reloads)
+                    due = listen.load_registry(root, "test-session")["order"]["next_reload_at"] / 1000 - time.time()
+                    self.assertAlmostEqual(due, 600, delta=60)
 
     def test_stays_needs_something_that_can_stay(self):
         with tempfile.TemporaryDirectory() as directory:

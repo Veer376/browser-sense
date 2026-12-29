@@ -161,18 +161,22 @@ class GuideE2E(ChatE2E):
 
     def test_a_button_that_comes_up_under_a_press_was_not_meant(self):
         choice = "node => className(node) === 'choice'"
+
+        def clock(code: str) -> None:
+            """The chat's own clock. A press "at once" would otherwise depend on how fast this computer is."""
+            self.person(f"""const worlds = [];
+                cdp.on('Runtime.executionContextCreated', ({{context}}) => worlds.push(context));
+                await cdp.send('Runtime.enable');
+                const {{id}} = worlds.filter(world => world.name === 'browser-sense').pop();
+                await cdp.send('Runtime.evaluate', {{expression: {json.dumps(code)}, contextId: id}});""")
+
+        clock("{ const now = performance.now(); performance.now = () => now; }")
         waiting = self.ask("Send it?", "--choice", "Yes")
-        pressed = self.person(f"""for (let left = 2000; left--; await wait(5)) {{
-            if (!await part({choice})) continue;
-            const came = Date.now();
-            await click(...await middle({choice}));
-            return Date.now() - came;
-        }}""")
-        if pressed > 500:
-            self.skipTest("this machine is too slow to press in time")
-        time.sleep(1)
-        self.assertIsNone(waiting.poll(), "it took the press for an answer")
-        self.person(f"await click(...await middle({choice}))")
+        self.eventually(self.asked, "missing choice")
+        self.person(f"await click(...await middle({choice})); await wait(300)")
+        self.assertTrue(self.asked(), "it took the press for an answer")
+        clock("delete performance.now")
+        self.person(f"await wait(800); await click(...await middle({choice}))")
         self.assertEqual(self.answered(waiting), {"status": "answer", "answer": "Yes"})
 
     def test_ask_timeout_removes_buttons_and_restores_notes(self):

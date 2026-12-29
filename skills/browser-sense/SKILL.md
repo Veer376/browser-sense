@@ -54,7 +54,7 @@ pw listen start '#messages' --name inbox --on added --key data-id --new-at end
 pw listen next inbox --timeout 30m      # returns when something changes
 ```
 
-Do not poll with repeated snapshots. If a background command wakes you when it exits, run `listen next` in the background. Otherwise run it in the foreground, where it blocks until there is news. Read the JSON it prints, act, then run `next` again. Your own clicks and typing are not reported. To do other work meanwhile, use a second browser (`pw --session=<new-name> open <url>`), because leaving the page ends the listening. Read [references/listening.md](references/listening.md) before you listen to a chat or a feed.
+Do not poll with repeated snapshots. If a background command wakes you when it exits, run `listen next` in the background. Otherwise run it in the foreground, where it blocks. Read its JSON, act, then run `next` again. Your own clicks and typing are not reported. To do other work meanwhile, use a second browser (`pw --session=<new-name> open <url>`), because leaving the page ends the listening. Read [references/listening.md](references/listening.md) before you listen to a chat, a feed, or a page that changes only when reloaded.
 
 ## The person, in the page
 

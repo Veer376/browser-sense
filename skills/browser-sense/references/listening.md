@@ -29,7 +29,7 @@ Options:
 - `--on`: comma list of `added`, `removed`, `text` and `attr`, or `any`. Default: `added,text`. `attr` is noisy, so narrow it with `--attributes aria-label,data-state`.
 - `--match`: keep only changes whose text contains this string (case-insensitive), or that match `/regex/flags`. The flag `g` changes nothing, because each change is tested on its own. An unknown flag, as in `/passed/x`, is an error. A path such as `/home/music` is plain text, but a last part of one or two letters, or only of flag letters as in `/media/img`, is taken for flags: leave out the first `/` then.
 - `--stays`: with `--match`, wake only when the match has stayed in the page for this long without a break, such as `5m`. When the text stops matching or leaves the page, the count starts again. Each place counts by itself, and you hear about it once until it breaks. See [Until it stays that way](#until-it-stays-that-way).
-- `--reload`: for pages that only show news after a reload (orders, appointments). `pw listen next` reloads on this interval (minimum `1m`), clears form history via `history.replaceState` before reloading so forms are never sent twice, skips reloading while someone is typing or has typed text in the page, and wakes only when the target text changes (and matches `--match`, if given). The interval and previous text persist in the listener registry across `next` calls. Cannot be combined with `--stays`, `--key`, `--on`, or another listener on the same page (exit code `2`).
+- `--reload`: load the page again this often, at least every `1m`, and wake when the text of the target is different. For pages that show news only after a reload. Not together with `--stays`, `--key`, `--on` or another listener (exit code 2). See [Pages that never change by themselves](#pages-that-never-change-by-themselves).
 - `--debounce`: wait until changes have been quiet this long, then deliver them together. Plain numbers mean seconds; max `30s`. Default `500ms`; `0` delivers immediately.
 - `--key`: identify list items by an attribute, such as `data-id`. Use it for chats and feeds; see [Chats and feeds](#chats-and-feeds).
 - `--new-at`: with `--key`, the end of the list where new items appear: `end` for chats, `start` for newest-first feeds and inboxes.
@@ -70,6 +70,22 @@ pw listen start '#status' --match green --stays 5m
 - The event has `since`, when the match began, next to `at`, when the time was over.
 - What you did yourself counts too: if your click made it green and it stays green, you are told.
 - The count lives in the page. A reload ends it, and `next` reports `lost`.
+
+## Pages that never change by themselves
+
+An order or a free appointment often shows up only after a reload. `pw listen next` does that for you:
+
+```bash
+pw listen start '#order' --reload 5m
+pw listen next --timeout 8h
+```
+
+- The same text wakes nobody. A different one comes with `"kind": "reload"`, `text` and `before`. With `--match`, the new text also has to match. In a long text you get the part around the first difference.
+- Choose a target without a clock or a visitor count, because those are different every time. It has to be a CSS selector: a ref such as `e12` is useless after a reload.
+- The time counts from the last load, also when you run `next` again in between. Nothing is reloaded while no `next` runs. Between two loads it listens as usual.
+- It never sends a form a second time.
+- It doesn't reload while somebody types, while a text they typed is still in a field, or when the page asks before it lets anybody leave. It also waits when the website can't be reached. A timeout then has `not_reloaded` with the reason, and it tries again.
+- `lost` means that the page is there but the target isn't (often a sign-in page), or that the tab shows another page now.
 
 ## Output and exit codes
 
@@ -120,4 +136,4 @@ Take a fresh snapshot before acting on a change. Event fields are descriptions, 
 - **Delivery is at least once, and nothing is lost if `next` is killed.** Waiting only reads the page queue. The adapter records a per-listener cursor *after* printing an event, and the page discards changes up to that cursor on the next check. A `next` that is cancelled or killed at any moment, including while its round is still running in the browser, leaves the change for the next call. A batch repeats only if `next` dies in the instant between printing and recording; its `seq` lets you recognise it. Two concurrent `next` calls never receive the same change.
 - **Waits survive blips but not a closed browser.** One upstream call is bounded at 45 seconds; up to three failed rounds in a row are retried. If the browser session closed, `next` exits 1 at once.
 - **Main frame only.** A target inside an iframe is rejected.
-- **Reloads remove listeners.** In-page state does not survive a reload or navigation. `next` reports `lost` and `list` shows `state: "lost"`.
+- **Reloads remove listeners,** except with `--reload`. In-page state does not survive a reload or navigation. `next` reports `lost` and `list` shows `state: "lost"`.
