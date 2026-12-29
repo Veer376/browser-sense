@@ -140,7 +140,11 @@ Set these as environment variables when the default does not fit.
 
 ## New releases
 
-Once a day, `pw open` asks GitHub for the number of the newest release. If yours is older, it says so once that day. Finish the task first, then ask the person: "browser-sense 1.2.3 is out. Shall I update it?"
+Once a day, `pw open` asks GitHub for the newest release. If yours is older, it says so once that day, with what is new and how to ask. Finish the task first and give them the result. After that, tell them why the update is worth it, in one line that fits what you two did, and ask. Nobody says yes to a version number:
+
+> With an update of browser-sense, I could have put "Send it" and "Shorter" right next to the draft, so you could press them there and would not have to come back here. It takes less than a minute. Shall I install it?
+
+Say only what the news says. `pw update --news` shows it again.
 
 | They say | You run |
 |---|---|

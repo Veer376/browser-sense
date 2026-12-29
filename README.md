@@ -95,7 +95,7 @@ Would you rather keep it out? Say "skip" during setup. Your agent then uses a se
 | Pillow, which draws the contact sheets | `~/.local/share/browser-sense` | about 20 MB |
 | Playwright's video encoder | Playwright's cache folder | about 3 MB |
 
-No admin rights, no background service, no account. browser-sense sends nothing about you or your pages. Once a day it asks GitHub for the number of its newest release, and `pw update --off` stops that. What your agent looks at goes to the company behind it, such as Anthropic or OpenAI, like everything else it reads. The `skills` installer counts installs anonymously; put `DISABLE_TELEMETRY=1` in front of its command if you prefer not to be counted. [How to remove it all](skills/browser-sense/references/setup.md#remove-it)
+No admin rights, no background service, no account. browser-sense sends nothing about you or your pages. Once a day it asks GitHub for its newest release and what is new in it, and `pw update --off` stops that. What your agent looks at goes to the company behind it, such as Anthropic or OpenAI, like everything else it reads. The `skills` installer counts installs anonymously; put `DISABLE_TELEMETRY=1` in front of its command if you prefer not to be counted. [How to remove it all](skills/browser-sense/references/setup.md#remove-it)
 
 ## Is this not just Playwright?
 
