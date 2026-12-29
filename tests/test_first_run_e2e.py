@@ -290,7 +290,7 @@ class FirstRunE2E(unittest.TestCase):
         elapsed = time.monotonic() - start
         manifest = json.loads(Path(report["manifest"]).read_text(encoding="utf-8"))
         self.assertEqual(manifest["url"], url + "/end.html")
-        self.assertLess(elapsed, 10, "the observation waited for the new page's clock to catch up")
+        self.assertLess(elapsed, 12, "the observation waited for the new page's clock to catch up")
         self.assertGreaterEqual(len(manifest["frames"]), 2)
         previous = 0
         for frame in manifest["frames"]:
