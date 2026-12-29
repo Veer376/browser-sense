@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://veer376.github.io/browser-sense/">Website</a> &nbsp;·&nbsp; <a href="#set-it-up">Set it up</a> &nbsp;·&nbsp; <a href="https://github.com/Veer376/browser-sense/releases/latest">What's new</a></p>
 
-<table align="left"><tr><td width="400">
+<table align="left"><tr><td width="415">
 
 https://github.com/user-attachments/assets/b8dd9565-1ee1-4df8-97dc-49b90fd2f7e4
 
@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/b8dd9565-1ee1-4df8-97dc-49b90fd2f7e4
 
 </td></tr></table>
 
-<table align="left"><tr><td width="400">
+<table align="left"><tr><td width="415">
 
 https://github.com/user-attachments/assets/356b1be7-fa2c-4531-8a5d-96ef8671fc04
 
