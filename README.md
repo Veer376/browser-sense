@@ -4,21 +4,25 @@
 
 <p align="center">Give your agent ears. Stop telling it “done”.</p>
 
-<table>
-<tr>
-<td width="50%">
+<table align="left"><tr><td width="400">
 
-FILM_URL
+https://github.com/user-attachments/assets/b8dd9565-1ee1-4df8-97dc-49b90fd2f7e4
 
-</td>
-<td width="50%">
+<sub><b>It hears you sign up.</b> <a href="https://veer376.github.io/browser-sense/#film">Watch it on the website</a></sub>
 
-CARD_URL
+</td></tr></table>
 
-</td>
-</tr>
-</table>
-<p align="center"><sub>Both have sound: press play, then the speaker. Larger on the website: <a href="https://veer376.github.io/browser-sense/#film">it hears you sign up</a>, and <a href="https://veer376.github.io/browser-sense/#buttons">it makes its own buttons</a>.</sub></p>
+<table align="left"><tr><td width="400">
+
+https://github.com/user-attachments/assets/356b1be7-fa2c-4531-8a5d-96ef8671fc04
+
+<sub><b>It asks you with its own buttons.</b> <a href="https://veer376.github.io/browser-sense/#buttons">Watch it on the website</a></sub>
+
+</td></tr></table>
+
+<br clear="all">
+
+<p align="center"><sub>Both have sound: press play, then the speaker.</sub></p>
 
 browser-sense is a free, open-source browser skill for Claude Code, Codex and Antigravity, on Mac, Windows and Linux. You paste one prompt, and your agent gets a real Chrome it can use. When it needs you to sign in to a website, just sign in: the page changes, your agent notices, and it carries on. When it needs a decision, it puts its own buttons into the page, and you press one.
 
