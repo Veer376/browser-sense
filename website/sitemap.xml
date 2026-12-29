@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://veer376.github.io/browser-sense/</loc></url>
-  <url><loc>https://veer376.github.io/browser-sense/guides/manual-login-and-resume/</loc></url>
-  <url><loc>https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/</loc></url>
-  <url><loc>https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/</loc></url>
+  <url><loc>https://veer376.github.io/browser-sense/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://veer376.github.io/browser-sense/guides/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://veer376.github.io/browser-sense/guides/manual-login-and-resume/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://veer376.github.io/browser-sense/guides/fill-in-web-forms/</loc><lastmod>2026-12-29</lastmod></url>
 </urlset>

@@ -50,7 +50,7 @@ And the usual: it clicks, types, fills in forms, uploads files, takes screenshot
 - "Answer Maya's email. Ask me with buttons before you send it."
 - "Watch this page and tell me when the build finishes."
 
-Guides: [your own signed-in Chrome](https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/) &nbsp;·&nbsp; [wait while you sign in](https://veer376.github.io/browser-sense/guides/manual-login-and-resume/) &nbsp;·&nbsp; [wait for a page to change](https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/)
+Guides: [watch a page behind a login](https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/) &nbsp;·&nbsp; [fill in a web form](https://veer376.github.io/browser-sense/guides/fill-in-web-forms/) &nbsp;·&nbsp; [your own signed-in Chrome](https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/) &nbsp;·&nbsp; [wait while you sign in](https://veer376.github.io/browser-sense/guides/manual-login-and-resume/) &nbsp;·&nbsp; [wait for a page to change](https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/)
 
 ## Good to know
 

@@ -10,21 +10,29 @@
 <meta property="og:url" content="https://veer376.github.io/browser-sense/guides/manual-login-and-resume/">
 <meta property="og:title" content="How to make Claude Code wait while you sign in to a website">
 <meta property="og:description" content="You sign in to a website, and Claude Code notices and carries on. No typing “done”. With a page to try it on, what a redirect does, and two ways without browser-sense.">
+<meta property="og:site_name" content="browser-sense">
 <meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to make Claude Code wait while you sign in to a website">
+<meta name="twitter:description" content="You sign in to a website, and Claude Code notices and carries on. No typing “done”. With a page to try it on, what a redirect does, and two ways without browser-sense.">
+<meta name="twitter:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../guide.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to make Claude Code wait while you sign in to a website", "description": "You sign in to a website, and Claude Code notices and carries on. No typing “done”. With a page to try it on, what a redirect does, and two ways without browser-sense.", "datePublished": "2026-12-23", "url": "https://veer376.github.io/browser-sense/guides/manual-login-and-resume/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "How to make Claude Code wait while you sign in to a website", "description": "You sign in to a website, and Claude Code notices and carries on. No typing “done”. With a page to try it on, what a redirect does, and two ways without browser-sense.", "image": ["https://veer376.github.io/browser-sense/media/og.png"], "datePublished": "2026-12-23", "dateModified": "2026-12-29", "inLanguage": "en", "mainEntityOfPage": "https://veer376.github.io/browser-sense/guides/manual-login-and-resume/", "url": "https://veer376.github.io/browser-sense/guides/manual-login-and-resume/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}, "publisher": {"@type": "Organization", "name": "browser-sense", "url": "https://veer376.github.io/browser-sense/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "browser-sense", "item": "https://veer376.github.io/browser-sense/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://veer376.github.io/browser-sense/guides/"}, {"@type": "ListItem", "position": 3, "name": "How to make Claude Code wait while you sign in to a website", "item": "https://veer376.github.io/browser-sense/guides/manual-login-and-resume/"}]}]}</script>
 </head>
 <body>
 
 <header class="top wrap">
   <a class="name" href="../../"><img src="../../favicon.svg" width="24" height="24" alt="">browser-sense</a>
-  <nav><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+  <nav><a href="../">Guides</a><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
 </header>
 
 <main class="wrap">
@@ -103,18 +111,18 @@ console.log(await button.textContent())</code></pre>
 <p>Keep the computer awake and the conversation open. The page must stay open too. Reloading it or loading a new page ends the listener. The full sign-up flow was tested only on this practice page. Waiting works on other pages too: see <a href="../claude-code-watch-webpage/">how to wait for a build</a>. Support for Windows and Linux is new.</p>
 <h2 id="installation">Installation</h2>
 <p>Paste this into Claude Code. It installs browser-sense for all your projects and sets it up with you.</p>
-<pre tabindex="0"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+<pre class="wrap"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
 npx -y skills add Veer376/browser-sense -g -y
 Then follow ~/.agents/skills/browser-sense/references/setup.md
 Keep it short: show me only its step cards, one at a time.</code></pre>
 <p>If you would rather keep your own Chrome out of it, say "skip" when Claude asks to connect it. Then it uses a separate browser. Read <a href="../playwright-extension-claude-code/#safety">what the agent can see in your own Chrome</a>. You find the source and the setup steps on <a href="https://github.com/Veer376/browser-sense">GitHub</a>.</p>
 <p>Tested on macOS on 23 December 2026 with browser-sense 1.0.6. The two Playwright ways were tested on 22 December with Playwright 1.66.1.</p>
 </article>
-<p class="next">Next: <a href="../claude-code-watch-webpage/">How to make Claude Code wait for a webpage to change, without polling</a></p>
+<p class="next">Next: <a href="../playwright-extension-claude-code/">How to use your own signed-in Chrome with Claude Code and the Playwright Extension</a></p>
 </main>
 
 <footer class="wrap">
-  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.</p>
+  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.<br><a href="../../">Start page</a> · <a href="../">Guides</a></p>
 </footer>
 
 <!-- Counts visits. The fixed version and its hash make sure that it stays the script we read. -->

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fill out a web form with Claude Code, press Send yourself</title>
+<meta name="description" content="Claude Code, Codex or Antigravity fills out a web form from your notes, asks for what is missing, attaches a file, and stops before Send.">
+<link rel="canonical" href="https://veer376.github.io/browser-sense/guides/fill-in-web-forms/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://veer376.github.io/browser-sense/guides/fill-in-web-forms/">
+<meta property="og:title" content="Fill out a web form with Claude Code, press Send yourself">
+<meta property="og:description" content="Claude Code, Codex or Antigravity fills out a web form from your notes, asks for what is missing, attaches a file, and stops before Send.">
+<meta property="og:site_name" content="browser-sense">
+<meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fill out a web form with Claude Code, press Send yourself">
+<meta name="twitter:description" content="Claude Code, Codex or Antigravity fills out a web form from your notes, asks for what is missing, attaches a file, and stops before Send.">
+<meta name="twitter:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../site.css">
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "Let Claude Code fill out a web form, and press Send yourself", "description": "Claude Code, Codex or Antigravity fills out a web form from your notes, asks for what is missing, attaches a file, and stops before Send.", "image": ["https://veer376.github.io/browser-sense/media/og.png"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "inLanguage": "en", "mainEntityOfPage": "https://veer376.github.io/browser-sense/guides/fill-in-web-forms/", "url": "https://veer376.github.io/browser-sense/guides/fill-in-web-forms/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}, "publisher": {"@type": "Organization", "name": "browser-sense", "url": "https://veer376.github.io/browser-sense/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "browser-sense", "item": "https://veer376.github.io/browser-sense/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://veer376.github.io/browser-sense/guides/"}, {"@type": "ListItem", "position": 3, "name": "Let Claude Code fill out a web form, and press Send yourself", "item": "https://veer376.github.io/browser-sense/guides/fill-in-web-forms/"}]}]}</script>
+</head>
+<body>
+
+<header class="top wrap">
+  <a class="name" href="../../"><img src="../../favicon.svg" width="24" height="24" alt="">browser-sense</a>
+  <nav><a href="../">Guides</a><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+</header>
+
+<main class="wrap">
+<article>
+<h1>Let Claude Code fill out a web form, and press Send yourself</h1>
+<p>You can have Claude Code fill out a web form from your notes, upload a file, and stop before Send. Codex and Antigravity can do the same with <a href="https://github.com/Veer376/browser-sense">browser-sense</a>, a free, open-source tool that puts its own “Send it” button next to the form.</p>
+
+<h2 id="paste-this">Paste this into your AI agent</h2>
+<p>Replace the words in CAPITALS. Leave out the file part if there is nothing to attach. New to browser-sense? Go to <a href="#installation">Installation</a> first.</p>
+<blockquote>
+<p>Open FORM_URL in Chrome with browser-sense, outside your sandbox, and fill in the form using my notes in DATA_FILE. Attach FILE_PATH if the form asks for a file.<br><br>
+Never type passwords, card numbers or ID numbers. If the page asks you to sign in or shows an "are you human" check, stop and let me handle it.<br><br>
+If any required field is missing from my notes, do not make up an answer and do not show a "Send it" button yet. Leave it blank, show me what you already filled, and ask me for the missing answer first.<br><br>
+Once every required field is filled, read back what really sits in every field, including the name of the attached file, and show me the list. Do not press Send. Put your own "Send it" and "Change something" buttons next to the form and wait for my choice. Only press Send if I press "Send it" and nothing on the form has changed.</p>
+</blockquote>
+
+<h2 id="what-happens">What you see</h2>
+<ol>
+<li><b>Chrome opens.</b> For signed-in sites, connect your Chrome during setup or sign in first (<a href="../manual-login-and-resume/">manual sign-in guide</a>).</li>
+<li><b>Fields fill in.</b> A gold light glows around the page while your AI agent fills boxes and attaches your file.</li>
+<li><b>Missing answers stop the run.</b> Your AI agent leaves required gaps blank, points at them, and asks you instead of guessing.</li>
+<li><b>You review the real values.</b> It reads back every field, including the uploaded file name.</li>
+<li><b>You decide.</b> <b>Send it</b> and <b>Change something</b> appear beside the form. Nothing goes out until you choose <b>Send it</b>.</li>
+</ol>
+
+<h2 id="real-run">A real run</h2>
+<p>We built a local Corner Books job form with eight required fields: name, email, phone, dropdown, date, checkbox, PDF CV, and one question absent from our notes (<b>Which weekend days can you work?</b>). Send counted presses locally.</p>
+<p>With our first wording, a fresh Antigravity agent offered <b>Send it</b> too early. With the text above, the next fresh agent got it right at the first try. It filled seven fields, attached the PDF and checked it, left the missing box blank, pointed at it, and asked in the page without showing <b>Send it</b>. That took 1 minute 43 seconds.</p>
+<p>We answered <b>Saturday only</b>. It filled that box, read back all eight fields including <code>sam-patel-cv.pdf</code>, showed <b>Send it</b> and <b>Change something</b>, and waited. That took 1 minute 2 seconds. Send had been pressed 0 times.</p>
+<p>Separately, a script played the person and clicked the buttons. <b>Change something</b> blocked a Send click with exit code <code>4</code>. After <b>Send it</b>, the counter stayed at <code>0</code> until the agent clicked Send, raising it to <code>1</code>.</p>
+
+<h2 id="when-not">When another tool fits better</h2>
+<p>An AI that fills out forms for you is slower than built-in autofill and unsafe for secrets.</p>
+<div class="table" tabindex="0" role="region" aria-label="Alternatives for filling forms"><table>
+<thead><tr><th>Tool</th><th>Best for</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><a href="https://support.google.com/chrome/answer/142893">Chrome autofill</a></td><td>Name, email, phone, address</td><td>Built in, instant and free.</td></tr>
+<tr><td><a href="https://bitwarden.com/help/auto-fill-browser/">Bitwarden</a> / <a href="https://support.1password.com/getting-started-browser/">1Password</a></td><td>Passwords and card numbers</td><td>Never give those to an AI agent.</td></tr>
+<tr><td><a href="https://code.claude.com/docs/en/chrome">Claude in Chrome</a></td><td>Claude Code with least setup</td><td>Needs a paid Claude plan (Pro, Max, Ultra, Team or Enterprise). No API keys.</td></tr>
+<tr><td><a href="https://github.com/microsoft/playwright-cli">Playwright CLI</a></td><td>Raw browser commands only</td><td>No buttons, chat or listening.</td></tr>
+<tr><td><a href="https://fillapp.ai/">FillApp</a></td><td>PDFs, schedules, cloud runs</td><td>20 free credits, then you pay.</td></tr>
+<tr><td><a href="https://github.com/deepak0x/ai-form-filler">ai-form-filler</a></td><td>Google Forms and HTML forms</td><td>Uses your own Claude Code. You attach files by hand.</td></tr>
+</tbody></table></div>
+
+<h2 id="limits-safety">Limits, safety and rules</h2>
+<ul>
+<li><b>No secrets.</b> Never let an AI agent type passwords, card numbers or ID numbers. What it reads goes to its AI company.</li>
+<li><b>Job applications.</b> Some websites forbid any automation. <a href="https://www.indeed.com/legal">Indeed's rules</a> of 29 September 2026 ban it for Indeed Apply, even for one application. Where it is allowed, do one at a time and read it. Mass applying floods employers and sends wrong answers in your name.</li>
+<li><b>Chrome and uploads.</b> With your own Chrome connected, the agent could read the sign-in cookies of that whole profile. A second profile keeps the rest out of reach (<a href="../playwright-extension-claude-code/#safety">what that means</a>). Uploads there need <b>Allow access to file URLs</b> in <code>chrome://extensions</code>. That also lets the extension open files on your computer, so switch it off again afterwards.</li>
+<li><b>Its buttons.</b> The website cannot read or press them, and your press on <b>Send it</b> only tells the agent. A website can draw a chat that looks like ours, so never write a password into it.</li>
+<li><b>Other limits.</b> Words on a web page can try to trick your agent. Websites can tell that an agent is there, and it does not get past "are you human" checks. Keep your computer awake, chat open and page open. In Codex, <code>pw listen next</code> waits without waking a sleeping session.</li>
+</ul>
+
+<h2 id="commands">What your agent does</h2>
+<p><code>pw replace</code> refuses date fields, so your agent uses <code>pw fill</code>:</p>
+<pre tabindex="0"><code>pw replace e15 "2027-01-18"
+Error: locator.evaluate: Error: target is a date field: typing into it gives the wrong value; use `pw fill`, which sets the value in one step
+EXIT:1
+
+pw fill e15 "2027-01-18"
+EXIT:0</code></pre>
+<p><code>pw snapshot</code> hides the uploaded file name, so after <code>pw upload</code> the agent reads it with <code>pw eval</code> (returning <code>"cv": "sam-patel-cv.pdf"</code> and <code>"sentCount": 0</code>). It asks with <code>pw ask</code>, shows buttons with <code>pw card</code>, and reads presses before clicking Send:</p>
+<pre tabindex="0"><code>pw ask "Which weekend days can you work? (Required, not in your notes.)" --choice "Saturday only" --choice "Sunday only" --choice "Both days" --timeout 30s
+{"status": "answer", "answer": "Saturday only"}
+
+pw click "#send-btn"
+Not done: `click`. The person wrote to you in the page. Read it: `pw notes`. Then decide again what to do.
+EXIT:4
+
+pw listen next --timeout 10s
+{"status": "press", "card": "review", "button": "Change something", "input": "", "at": "2026-12-29T14:24:13Z"}</code></pre>
+
+<h2 id="installation">Installation</h2>
+<p>Paste this into Claude Code, Codex or Antigravity:</p>
+<pre class="wrap"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+npx -y skills add Veer376/browser-sense -g -y
+Then follow ~/.agents/skills/browser-sense/references/setup.md
+Keep it short: show me only its step cards, one at a time.</code></pre>
+<p>Say "skip" during setup to use a separate browser without your logins.</p>
+
+<p class="tested">Tested on macOS on 29 December 2026 with browser-sense 1.0.27, Playwright CLI 0.1.19 and Chrome 159 on a practice form. An Antigravity agent did the whole run. Claude Code did the first part too: it filled the form, asked for the missing answer and sent nothing. A script pressed the buttons in the button test. Windows and Linux were not part of this test.</p>
+</article>
+<p class="next">Next: <a href="../manual-login-and-resume/">How to make Claude Code wait while you sign in to a website</a></p>
+</main>
+
+<footer class="wrap">
+  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.<br><a href="../../">Start page</a> · <a href="../">Guides</a></p>
+</footer>
+
+<!-- Counts visits. The fixed version and its hash make sure that it stays the script we read. -->
+<script data-goatcounter="https://browser-sense.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+</body>
+</html>

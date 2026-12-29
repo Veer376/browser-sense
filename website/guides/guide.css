@@ -7,6 +7,7 @@ article h3 { margin: 12px 0 0; font-size: 20px; line-height: 1.3; }
 article h1 + p { font-size: 20px; }
 pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 14px; background: var(--field); font-size: 15px; line-height: 1.55; }
 pre code { font-size: 1em; }
+pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; width: auto; margin-inline: 0; }
 p code { padding: 0.12em 0.36em; border-radius: 6px; background: var(--field); overflow-wrap: anywhere; }
 blockquote { margin: 0; padding: 16px 20px; border-radius: 22px 22px 6px 22px; background: var(--day); color: #111214; }
 .next { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-weight: 500; }

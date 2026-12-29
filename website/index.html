@@ -3,23 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>browser-sense: browser skill for Claude Code, Codex and Antigravity</title>
-<meta name="description" content="A free browser skill for Claude Code, Codex and Antigravity. It uses a real Chrome, notices when you sign in or a build finishes, and carries on. No typing “done”.">
+<title>browser-sense: Claude Code, Codex and Antigravity in Chrome</title>
+<meta name="description" content="A free tool that lets Claude Code, Codex and Antigravity use web pages in Chrome. It waits for a reply, sign-in or change, then tells you.">
 <link rel="canonical" href="https://veer376.github.io/browser-sense/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://veer376.github.io/browser-sense/">
-<meta property="og:title" content="Give your agent ears: a browser skill for Claude Code, Codex and Antigravity">
-<meta property="og:description" content="Stop telling your coding agent “done”. It hears what happens in the browser and carries on. A skill for Claude Code, Codex and Antigravity.">
+<meta property="og:title" content="Give your agent ears: browser-sense for Claude Code, Codex and Antigravity">
+<meta property="og:description" content="A free tool that lets Claude Code, Codex and Antigravity use web pages in Chrome. It waits for a reply, sign-in or change, then tells you.">
 <meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
 <meta property="og:image:width" content="1200">
+<meta property="og:site_name" content="browser-sense">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Give your agent ears: browser-sense for Claude Code, Codex and Antigravity">
+<meta name="twitter:description" content="A free tool that lets Claude Code, Codex and Antigravity use web pages in Chrome. It waits for a reply, sign-in or change, then tells you.">
+<meta name="twitter:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap"></noscript>
 <link rel="stylesheet" href="site.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "browser-sense", "description": "A free browser skill for Claude Code, Codex and Antigravity. It uses a real Chrome, notices when you sign in or a build finishes, and carries on. No typing “done”.", "url": "https://veer376.github.io/browser-sense/", "sameAs": "https://github.com/Veer376/browser-sense", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Windows, Linux", "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "browser-sense", "url": "https://veer376.github.io/browser-sense/", "inLanguage": "en"}, {"@type": "SoftwareApplication", "name": "browser-sense", "description": "A free tool that lets Claude Code, Codex and Antigravity use web pages in Chrome. It waits for a reply, sign-in or change, then tells you.", "url": "https://veer376.github.io/browser-sense/", "sameAs": "https://github.com/Veer376/browser-sense", "image": "https://veer376.github.io/browser-sense/media/og.png", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Windows, Linux", "license": "https://www.apache.org/licenses/LICENSE-2.0", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}</script>
 <style>
   html { scroll-behavior: smooth; scroll-padding-top: 24px; }
   .hero {
@@ -79,6 +86,12 @@
   .track i { position: absolute; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: currentColor; translate: -1.5px; }
   .track .woke { width: auto; right: 0; top: 0; bottom: 0; left: 95%; translate: none; border-radius: 0; background: var(--day); }
 
+  .asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px clamp(20px, 3vw, 28px); }
+  .asks li { display: grid; gap: 10px; align-content: start; padding: 22px 24px; border-radius: 18px; background: #191a1e; border: 1px solid #2c2d32; }
+  .asks blockquote { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 500; color: #f5f5f3; }
+  .asks p { font-size: 15.5px; line-height: 1.5; color: #a6a8ae; }
+  .asks a { color: #f5f5f3; }
+
   .setup { --ring: #111214; background: var(--day); color: #111214; }
   .setup .wrap { display: grid; gap: 36px; }
   .prompt { --ring: var(--day); border-radius: 20px; background: #111214; color: #fff; padding: clamp(20px, 3vw, 36px); display: grid; gap: 24px; justify-items: start; }
@@ -97,7 +110,7 @@
   footer nav a { min-height: 32px; }
 
   @media (max-width: 860px) {
-    .hero, .intro, .next, dl { grid-template-columns: minmax(0, 1fr); }
+    .hero, .intro, .asks, .next, dl { grid-template-columns: minmax(0, 1fr); }
     .hero { padding-bottom: 48px; gap: 12px; }
       .stage { min-height: 330px; }
     .perch { width: 132px; margin-top: 26px; }
@@ -117,13 +130,12 @@
 <header class="sky" id="sky" data-state="night">
   <div class="top wrap">
     <a class="name" href="#sky"><sense-cursor></sense-cursor>browser-sense</a>
-    <nav><a href="#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+    <nav><a href="guides/">Guides</a><a href="#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
   </div>
   <div class="hero wrap">
     <div class="words">
       <h1>Give your agent ears</h1>
-      <p>Stop typing “done”. When somebody replies, a build finishes or you sign in, your agent hears it in the browser and carries on.</p>
-      <p>Want a say? Write to it right there in the page. It reads that before its next click.</p>
+      <p>A free, open-source tool that lets Claude Code, Codex or Antigravity open, fill in and watch web pages in Chrome. Leave it waiting on an order or a price, and it tells you when the page changes. You can stop looking.</p>
       <div class="act">
         <a class="button" id="first" href="#setup" data-copy data-goatcounter-click="copy-prompt-top">Copy the prompt</a>
         <a class="laurel" href="https://github.com/sickn33/agentic-awesome-skills" title="agentic-awesome-skills on GitHub">
@@ -135,7 +147,7 @@
       <small>Free. For Claude Code, Codex and Antigravity, on Mac, Windows and Linux.</small>
     </div>
     <div class="stage">
-      <div class="perch" id="perch"></div>
+      <div class="perch" id="perch"><noscript><img src="favicon.svg" width="240" height="240" alt=""></noscript></div>
       <ul class="thread" id="thread" aria-label="You and the agent" aria-live="polite">
         <li class="agent">I'm asleep. Write something, and I'll hear it.</li>
       </ul>
@@ -154,7 +166,7 @@
     <div class="wrap sense">
       <div class="intro">
         <h2>Ears that let it sleep</h2>
-        <p>Agents usually wait by looking again and again, and every look costs tokens. browser-sense leaves a small listener in the page instead. In Claude Code and Antigravity your agent stops working, and the change itself wakes it up. In Codex the command simply waits.</p>
+        <p>Agents usually wait by checking again and again, and every check uses up your allowance. browser-sense watches the page for you instead. In Claude Code and Antigravity your agent stops working, and the change itself wakes it up. In Codex it simply waits until something happens, without waking a paused chat.</p>
       </div>
       <figure class="launch" id="film">
         <video class="film wide" width="1600" height="900" poster="media/film.jpg" muted loop playsinline controls preload="none" aria-label="The film. You sign up on a page, and your agent carries on by itself. Before, you had to tell it. It ends with: Give your agent ears.">
@@ -163,12 +175,12 @@
         <video class="film tall" width="864" height="1080" poster="media/film-phone.jpg" muted loop playsinline controls preload="none" aria-label="The film. You sign up on a page, and your agent carries on by itself. Before, you had to tell it. It ends with: Give your agent ears.">
           <source src="media/film-phone.mp4" type="video/mp4">
         </video>
-        <button class="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v5h3l4 3.3V4.2l-4 3.3zM13.5 7.3a4 4 0 0 1 0 5.4M15.8 5a7.2 7.2 0 0 1 0 10"/></svg>Play with sound</button>
+        <button class="button" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v5h3l4 3.3V4.2l-4 3.3zM13.5 7.3a4 4 0 0 1 0 5.4M15.8 5a7.2 7.2 0 0 1 0 10"/></svg>Play with sound</button>
       </figure>
       <figure class="waits">
         <div class="wait">
           <p><b>Looking every 30 seconds</b><span>20 looks</span></p>
-          <div class="track" id="looks" aria-hidden="true"></div>
+          <div class="track" id="looks" aria-hidden="true"><i style="left:2.5%"></i><i style="left:7.5%"></i><i style="left:12.5%"></i><i style="left:17.5%"></i><i style="left:22.5%"></i><i style="left:27.5%"></i><i style="left:32.5%"></i><i style="left:37.5%"></i><i style="left:42.5%"></i><i style="left:47.5%"></i><i style="left:52.5%"></i><i style="left:57.5%"></i><i style="left:62.5%"></i><i style="left:67.5%"></i><i style="left:72.5%"></i><i style="left:77.5%"></i><i style="left:82.5%"></i><i style="left:87.5%"></i><i style="left:92.5%"></i><i style="left:97.5%"></i></div>
         </div>
         <div class="wait">
           <p><b>Listening</b><span>1 wake-up</span></p>
@@ -192,7 +204,7 @@
         <video class="film tall" width="864" height="1080" poster="media/card-phone.jpg" muted loop playsinline controls preload="none" aria-label="Your agent writes an email. Before, it asked in the chat and you went back there to answer. Now its own buttons appear next to the draft. You press Shorter, then Send it, and your agent sends the email.">
           <source src="media/card-phone.mp4" type="video/mp4">
         </video>
-        <button class="button"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v5h3l4 3.3V4.2l-4 3.3zM13.5 7.3a4 4 0 0 1 0 5.4M15.8 5a7.2 7.2 0 0 1 0 10"/></svg>Play with sound</button>
+        <button class="button" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5v5h3l4 3.3V4.2l-4 3.3zM13.5 7.3a4 4 0 0 1 0 5.4M15.8 5a7.2 7.2 0 0 1 0 10"/></svg>Play with sound</button>
         <figcaption>A made-up mail page. The real buttons look the same.</figcaption>
       </figure>
     </div>
@@ -204,14 +216,14 @@
         <h2>And you can step in</h2>
         <p>The page your agent works in glows, and has a small button in the corner. Press it and write. Your agent reads that before its next click, and it can answer you right there.</p>
       </div>
-      <figure>
+      <figure id="note">
         <video class="film wide" width="1280" height="720" poster="media/note.jpg" muted loop playsinline controls preload="none" aria-label="The agent has picked two seats in the middle. Somebody writes: Not those. Back row, please. The agent answers in the page, lets go of them and takes two seats in the back row.">
           <source src="media/note.mp4" type="video/mp4">
         </video>
         <video class="film tall" width="624" height="1152" poster="media/note-phone.jpg" muted loop playsinline controls preload="none" aria-label="The agent has picked two seats in the middle. Somebody writes: Not those. Back row, please. The agent answers in the page, lets go of them and takes two seats in the back row.">
           <source src="media/note-phone.mp4" type="video/mp4">
         </video>
-        <figcaption>Real commands in a real browser, with the pauses cut.</figcaption>
+        <figcaption>Real steps in a real browser, with the pauses cut.</figcaption>
       </figure>
     </div>
   </section>
@@ -223,7 +235,7 @@
         <p>Your agent clicks, types, fills in forms and uploads files in a real Chrome. You can follow its cursor: light runs through it on every click, and it wags its tail when something fails.</p>
       </div>
       <figure>
-        <video class="film" width="1280" height="720" poster="media/seats.jpg" muted loop playsinline controls preload="metadata" aria-label="An agent's cursor picks two seats, types a name and presses Hold seats.">
+        <video class="film" width="1280" height="720" poster="media/seats.jpg" muted loop playsinline controls preload="none" aria-label="An agent's cursor picks two seats, types a name and presses Hold seats.">
           <source src="media/seats.mp4" type="video/mp4">
         </video>
         <figcaption>An agent holding two seats. It filmed this itself, and I cut the pauses.</figcaption>
@@ -235,7 +247,7 @@
     <div class="wrap sense">
       <div class="intro">
         <h2>Eyes that notice movement</h2>
-        <p>A screenshot shows one moment. Here your agent pressed a button and got the next two seconds as one picture. That is how it sees an animation, a loading state, or a message that comes and goes.</p>
+        <p>A screenshot shows one moment. Here your agent pressed a button and got the next two seconds as one picture. That is how it sees an animation, a loading spinner, or a message that comes and goes.</p>
       </div>
       <figure>
         <picture class="sheet">
@@ -247,9 +259,45 @@
     </div>
   </section>
 
+  <section class="dark" id="asks">
+    <div class="wrap sense">
+      <div class="intro">
+        <h2>What you can ask it</h2>
+        <p>Paste any of these into Claude Code, Codex or Antigravity, with your own page or details. Keep the tab open and the computer awake; in Codex it waits without waking a paused chat.</p>
+      </div>
+      <ul class="asks">
+        <li>
+          <blockquote>“Check this order page every 5 minutes and tell me when the status changes.”</blockquote>
+          <p>It reloads the page on its own and tells you only when the part you named changes. <a href="guides/watch-a-page-behind-a-login/">How to watch a page behind a sign-in</a></p>
+        </li>
+        <li>
+          <blockquote>“Watch this status page and tell me when it says Ready.”</blockquote>
+          <p>It waits without checking over and over, and wakes Claude Code or Antigravity when the word appears.</p>
+        </li>
+        <li>
+          <blockquote>“Open my shop dashboard in my own Chrome and tell me which orders still need shipping.”</blockquote>
+          <p>It opens a tab of its own where you are already signed in, so you do not hand over a password. <a href="guides/playwright-extension-claude-code/">Using your own Chrome</a></p>
+        </li>
+        <li>
+          <blockquote>“Fill in this form with the details below, check every box, and stop before you send it.”</blockquote>
+          <p>It fills the fields, reads back what is in each box, and lets you press Send yourself. <a href="guides/fill-in-web-forms/">Filling in web forms</a></p>
+        </li>
+        <li>
+          <blockquote>“Draft a polite reply to this customer’s email. Ask me with buttons before you send it.”</blockquote>
+          <p>Buttons like “Send it” and “Shorter” appear next to the draft. The website cannot press them.</p>
+        </li>
+        <li>
+          <blockquote>“Copy today’s orders from this open page into a table I can paste into my spreadsheet.”</blockquote>
+          <p>It reads the rows in its own tab and hands you the table, without clicking anything on the site.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <section class="setup" id="setup">
     <div class="wrap">
       <h2>Paste this into your agent</h2>
+      <p>You do not run these lines yourself. Just copy and paste them into your agent.</p>
       <div class="prompt">
 <pre id="prompt">Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
 npx -y skills add Veer376/browser-sense -g -y
@@ -259,7 +307,7 @@ Keep it short: show me only its step cards, one at a time.</pre>
       </div>
       <ol class="next">
         <li><b>It gets ready</b><span>Your agent installs what is missing and tests everything. That takes about a minute.</span></li>
-        <li><b>You connect your Chrome</b><span>Add Microsoft's Playwright Extension and copy its token. Your agent opens the page and notices the copy.</span></li>
+        <li><b>You connect your Chrome</b><span>Add Microsoft's Playwright Extension and copy its pairing code (called a token). Your agent opens the page and notices the copy.</span></li>
         <li><b>You say hello</b><span>A page opens. Write something there, and your agent wakes up and answers you.</span></li>
       </ol>
       <p>You need Google Chrome, Node.js 20 or newer and Python 3.9 or newer. If something is missing, your agent will tell you.</p>
@@ -270,11 +318,12 @@ Keep it short: show me only its step cards, one at a time.</pre>
     <div class="wrap">
       <h2>Good to know</h2>
       <dl>
-        <div><dt>Does it use my logins?</dt><dd>Yes, once you have connected your Chrome. It works there in tabs of its own, but it could read the sign-in cookies of that whole Chrome profile. <a href="guides/playwright-extension-claude-code/#safety">What that means</a>. If you would rather not, say “skip” during setup, and it uses a separate browser that knows nothing about you.</dd></div>
-        <div><dt>What does it put on my computer?</dt><dd>About 45 MB in your own folders: Microsoft's Playwright CLI, a video encoder and a picture library. No admin rights, and nothing keeps running once your agent has closed the browser. <a href="https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/setup.md#remove-it">How to remove it</a></dd></div>
-        <div><dt>What does it send?</dt><dd>browser-sense sends nothing about you or your pages. Once a day it asks GitHub whether there is a new release, and you can switch that off. What your agent looks at goes to the company behind it, such as Anthropic or OpenAI, like everything else it reads. The skills installer counts installs without knowing who you are, and you can switch that off.</dd></div>
-        <div><dt>How do I make Claude Code wait for a page?</dt><dd>Two guides, each with an example you can run: <a href="guides/manual-login-and-resume/">while you sign in to a website</a>, and <a href="guides/claude-code-watch-webpage/">until something on a page changes</a>.</dd></div>
-        <div><dt>Is this not just Playwright?</dt><dd>It is built on Playwright CLI, and nearly all of its commands still work. browser-sense adds the setup, the listening, the pictures of movement, the chat where you can step in, and a separate session for each conversation.</dd></div>
+        <div><dt>Does it use my logins?</dt><dd>Yes, once you have connected your Chrome. It works there in tabs of its own, but it could read the saved sign-ins (cookies) of that whole Chrome profile. <a href="guides/playwright-extension-claude-code/#safety">What that means for your own Chrome</a>. If you would rather not, say “skip” during setup, and it uses a separate browser that knows nothing about you.</dd></div>
+        <div><dt>What does it put on my computer?</dt><dd>About 45 MB of free helper tools in your own folders: Microsoft's browser tool (Playwright CLI), a video recorder and a picture helper. No admin rights, and nothing keeps running once your agent has closed the browser. <a href="https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/setup.md#remove-it">How to remove it</a></dd></div>
+        <div><dt>What does it send?</dt><dd>browser-sense sends nothing about you or your pages. Once a day it asks GitHub whether there is a newer version, and you can switch that off. What your agent looks at goes to the company behind it, such as Anthropic or OpenAI, like everything else it reads. The skills installer counts installs without knowing who you are, and you can switch that off.</dd></div>
+        <div><dt>What can’t it do?</dt><dd>It needs your computer awake, the chat open and the web page open. In Codex, it waits without waking a paused chat. It does not pass “are you human” checks, and it is not tested in Cursor or Copilot.</dd></div>
+        <div><dt>Where are the guides?</dt><dd>Five step-by-step guides, each with an example: <a href="guides/manual-login-and-resume/">while you sign in</a>, <a href="guides/claude-code-watch-webpage/">until a page changes</a>, <a href="guides/watch-a-page-behind-a-login/">behind a sign-in</a>, <a href="guides/fill-in-web-forms/">filling in web forms</a>, and <a href="guides/playwright-extension-claude-code/">using your own Chrome</a>. <a href="guides/">All of them</a>.</dd></div>
+        <div><dt>Is this not just Playwright?</dt><dd>It is built on Microsoft's Playwright CLI, a programmer's browser tool, and nearly all of its commands still work. browser-sense adds the setup, the waiting, the pictures of movement, the chat where you can step in, and a separate tab group for each chat.</dd></div>
       </dl>
     </div>
   </section>
@@ -283,7 +332,7 @@ Keep it short: show me only its step cards, one at a time.</pre>
 <footer>
   <div class="wrap">
     <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits and copies, without cookies. The tool itself counts nothing.</p>
-    <nav><a href="https://github.com/Veer376/browser-sense">GitHub</a><a href="https://github.com/Veer376/browser-sense/issues/new?template=what_you_did.yml">Tell me what you did with it</a></nav>
+    <nav><a href="guides/">Guides</a><a href="https://github.com/Veer376/browser-sense">GitHub</a><a href="https://github.com/Veer376/browser-sense/issues/new?template=what_you_did.yml">Tell me what you did with it</a></nav>
   </div>
 </footer>
 
@@ -394,8 +443,6 @@ Keep it short: show me only its step cards, one at a time.</pre>
     });
   }
 
-  el('looks').innerHTML = Array.from({ length: 20 }, (_, n) => `<i style="left:${(n + 0.5) * 5}%"></i>`).join('');
-
   const films = new IntersectionObserver(seen => {
     for (const { target, isIntersecting } of seen) isIntersecting ? target.play().catch(() => {}) : target.pause();
   }, { threshold: 0.4 });
@@ -404,6 +451,7 @@ Keep it short: show me only its step cards, one at a time.</pre>
   // Both films run without a sound, until you want to hear one. Only one of them is loud at a time.
   for (const figure of document.querySelectorAll('.launch')) {
     const aloud = figure.querySelector('.button'), sizes = figure.querySelectorAll('video');
+    aloud.hidden = false;
     aloud.addEventListener('click', () => {
       const film = [...sizes].find(one => one.offsetWidth);
       Object.assign(film, { muted: false, loop: false, currentTime: 0 });

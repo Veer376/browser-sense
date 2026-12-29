@@ -10,21 +10,29 @@
 <meta property="og:url" content="https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/">
 <meta property="og:title" content="Playwright Extension + Claude Code: use your own Chrome">
 <meta property="og:description" content="Let Claude Code work in the Chrome you are signed in to. Setup with Playwright CLI or MCP, the token, what the agent can read, and fixes for errors.">
+<meta property="og:site_name" content="browser-sense">
 <meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Playwright Extension + Claude Code: use your own Chrome">
+<meta name="twitter:description" content="Let Claude Code work in the Chrome you are signed in to. Setup with Playwright CLI or MCP, the token, what the agent can read, and fixes for errors.">
+<meta name="twitter:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../guide.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to use your own signed-in Chrome with Claude Code and the Playwright Extension", "description": "Let Claude Code work in the Chrome you are signed in to. Setup with Playwright CLI or MCP, the token, what the agent can read, and fixes for errors.", "datePublished": "2026-12-29", "url": "https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "How to use your own signed-in Chrome with Claude Code and the Playwright Extension", "description": "Let Claude Code work in the Chrome you are signed in to. Setup with Playwright CLI or MCP, the token, what the agent can read, and fixes for errors.", "image": ["https://veer376.github.io/browser-sense/media/og.png"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "inLanguage": "en", "mainEntityOfPage": "https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/", "url": "https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}, "publisher": {"@type": "Organization", "name": "browser-sense", "url": "https://veer376.github.io/browser-sense/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "browser-sense", "item": "https://veer376.github.io/browser-sense/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://veer376.github.io/browser-sense/guides/"}, {"@type": "ListItem", "position": 3, "name": "How to use your own signed-in Chrome with Claude Code and the Playwright Extension", "item": "https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/"}]}]}</script>
 </head>
 <body>
 
 <header class="top wrap">
   <a class="name" href="../../"><img src="../../favicon.svg" width="24" height="24" alt="">browser-sense</a>
-  <nav><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+  <nav><a href="../">Guides</a><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
 </header>
 
 <main class="wrap">
@@ -128,18 +136,18 @@ playwright-cli -s=work detach --close-tabs   # the tabs close too</code></pre>
 <p>The safety part above counts for browser-sense too, because it uses the same extension. To keep your own Chrome out of it, say “skip” during setup.</p>
 <h3 id="installation">Installation</h3>
 <p>Paste this into Claude Code:</p>
-<pre tabindex="0"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+<pre class="wrap"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
 npx -y skills add Veer376/browser-sense -g -y
 Then follow ~/.agents/skills/browser-sense/references/setup.md
 Keep it short: show me only its step cards, one at a time.</code></pre>
 
 <p class="tested">Tested on macOS on 29 December 2026 with Playwright CLI 0.1.27, Playwright MCP 0.0.88, Chrome 159, Claude Code 2.1.358 and browser-sense 1.0.23. Our runs used the token. The approval page and four of the fixes (token, protocol version, broken connection, background) are described from <a href="https://github.com/microsoft/playwright/tree/main/packages/extension">Microsoft’s own documentation and source code</a>.</p>
 </article>
-<p class="next">Next: <a href="../manual-login-and-resume/">How to make Claude Code wait while you sign in to a website</a></p>
+<p class="next">Next: <a href="../claude-code-watch-webpage/">How to get Claude Code to tell you when a web page changes</a></p>
 </main>
 
 <footer class="wrap">
-  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.</p>
+  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.<br><a href="../../">Start page</a> · <a href="../">Guides</a></p>
 </footer>
 
 <!-- Counts visits. The fixed version and its hash make sure that it stays the script we read. -->

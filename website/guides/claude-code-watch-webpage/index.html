@@ -3,111 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to make Claude Code wait for a webpage to change, without polling</title>
-<meta name="description" content="Claude Code sleeps until a build finishes or a page changes, then wakes up by itself. With an example you can run, its real output, and two ways without browser-sense.">
+<title>Get Claude Code to tell you when a web page changes</title>
+<meta name="description" content="Paste one text, and Claude Code or Antigravity tells you when a web page changes, also on pages that need a reload. With real runs and other tools.">
 <link rel="canonical" href="https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/">
-<meta property="og:title" content="How to make Claude Code wait for a webpage to change, without polling">
-<meta property="og:description" content="Claude Code sleeps until a build finishes or a page changes, then wakes up by itself. With an example you can run, its real output, and two ways without browser-sense.">
+<meta property="og:title" content="Get Claude Code to tell you when a web page changes">
+<meta property="og:description" content="Paste one text, and Claude Code or Antigravity tells you when a web page changes, also on pages that need a reload. With real runs and other tools.">
+<meta property="og:site_name" content="browser-sense">
 <meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Get Claude Code to tell you when a web page changes">
+<meta name="twitter:description" content="Paste one text, and Claude Code or Antigravity tells you when a web page changes, also on pages that need a reload. With real runs and other tools.">
+<meta name="twitter:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../../site.css">
 <link rel="stylesheet" href="../guide.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "How to make Claude Code wait for a webpage to change, without polling", "description": "Claude Code sleeps until a build finishes or a page changes, then wakes up by itself. With an example you can run, its real output, and two ways without browser-sense.", "datePublished": "2026-12-23", "url": "https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "How to get Claude Code to tell you when a web page changes", "description": "Paste one text, and Claude Code or Antigravity tells you when a web page changes, also on pages that need a reload. With real runs and other tools.", "image": ["https://veer376.github.io/browser-sense/media/og.png"], "datePublished": "2026-12-23", "dateModified": "2026-12-29", "inLanguage": "en", "mainEntityOfPage": "https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/", "url": "https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}, "publisher": {"@type": "Organization", "name": "browser-sense", "url": "https://veer376.github.io/browser-sense/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "browser-sense", "item": "https://veer376.github.io/browser-sense/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://veer376.github.io/browser-sense/guides/"}, {"@type": "ListItem", "position": 3, "name": "How to get Claude Code to tell you when a web page changes", "item": "https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/"}]}]}</script>
 </head>
 <body>
 
 <header class="top wrap">
   <a class="name" href="../../"><img src="../../favicon.svg" width="24" height="24" alt="">browser-sense</a>
-  <nav><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+  <nav><a href="../">Guides</a><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
 </header>
 
 <main class="wrap">
 <article>
-<h1>How to make Claude Code wait for a webpage to change, without polling</h1>
-<p>Ask Claude Code to watch the status text on the page with <a href="https://github.com/Veer376/browser-sense">browser-sense</a>, a free, open-source browser skill. Have Claude run <code>pw listen next</code> as a background command and end its turn. When the text matches, the command ends and wakes Claude Code without the model having to check the page again and again.</p>
-<h2 id="try-it-on-a-build-page">Try it on a build page</h2>
-<p>Save this as <code>build.html</code> in an empty folder. The page simulates a build. You can try it without access to a build server.</p>
+<h1>How to get Claude Code to tell you when a web page changes</h1>
+<p>Paste one text into Claude Code or Antigravity, and it tells you when the web page changes. It doesn’t look again and again: with <a href="https://github.com/Veer376/browser-sense">browser-sense</a>, a free, open-source skill, it sleeps until the change wakes it up. That works for pages that update by themselves and for pages that need a reload. Codex waits too, but the change does not wake a sleeping session.</p>
+
+<h2 id="paste-this">Paste this into your AI agent</h2>
+<p>Change the words in CAPITALS, then paste this into Claude Code, Antigravity or Codex.</p>
+<blockquote><p>Open PAGE ADDRESS with browser-sense, outside your sandbox, and watch WHAT TO WATCH. If the page updates by itself, wait without reloading. If it only updates after a reload, reload it every 5 MINUTES. Wake me when it changes to WHAT YOU WANT, look at the page again, and tell me what it says. Never ask for my password, stop if you see an "are you human" check, and do not click, buy or send anything.</p></blockquote>
+<p>Do you need to install browser-sense first? Jump to <a href="#installation">Installation</a>.</p>
+
+<h2 id="what-you-see">What happens step by step</h2>
+<ol>
+<li>You paste the sentence into your AI agent.</li>
+<li>Your agent opens the web page in Chrome and starts listening. If you connected your own Chrome, your sign-in is already there and it uses its own tab.</li>
+<li>While it waits, the chat goes quiet. No AI model runs during the wait, so waiting costs no tokens.</li>
+<li>When the text matches, Claude Code or Antigravity wakes up, looks at the page again, and writes to you. Each wake-up uses a normal turn.</li>
+</ol>
+<p>Does the page need a sign-in, and does it change only after a reload? Then <a href="../watch-a-page-behind-a-login/">this guide</a> has a better text to paste.</p>
+
+<h2 id="real-run">A real run</h2>
+<p>On 29 December 2026 we pasted this text into Claude Code, for a practice parcel page that changes only after a reload, with 1 minute as the pace. It said that the parcel was “In the warehouse” and went to sleep. The first reload changed nothing, so it slept on. The second one brought the news. It woke up, looked at the page again, and wrote: “Your parcel is out for delivery, so be ready to receive it.” That was 2 minutes and 40 seconds after we pasted the text.</p>
+<p>The commands alone, on two more practice pages: On Build #128 (changing from <b>Running</b> to <b>Complete</b> after 25 seconds), listening started at 19:52:19 and exited with code 0 at 19:52:44, within a second of the change. A fresh snapshot showed <b>Complete</b>.</p>
+<p>On Order #402 (a page that only changes on reload, checked every minute), load 1 at 19:57:56 and load 2 at 19:58:59 both said <b>Preparing</b>, and nothing woke up even though a clock line elsewhere on the page changed. Load 3 at 20:00:00 said <b>Shipped</b>, and the wait ended at 20:00:02.</p>
+
+<h2 id="when-not-to-use-it">When not to use it</h2>
+<p>This tool runs on your own computer. Pick something else in these cases:</p>
+<div class="table" tabindex="0" role="region" aria-label="Alternatives for watching web pages"><table>
+<thead><tr><th>What you need</th><th>Better option</th><th>What their site says today</th></tr></thead>
+<tbody>
+<tr><td>An email while your laptop is closed</td><td><a href="https://visualping.io/pricing">Visualping</a></td><td>Free plan watches 5 pages with 150 checks a month, every 60 minutes, with email alerts. Paid plans start at $14 a month.</td></tr>
+<tr><td>Cloud alerts or fast local checks without an AI agent</td><td><a href="https://distill.io/pricing">Distill</a></td><td>Free plan has 25 monitors (5 in the cloud every 6 hours, 1,000 cloud checks and 30 email alerts a month). Local browser checks run as often as every 5 seconds while open.</td></tr>
+<tr><td>A custom script or WebSocket inside Claude Code</td><td><a href="https://code.claude.com/docs/en/tools-reference#monitor-tool">Monitor tool</a></td><td>Streams lines from a script or WebSocket to Claude. Each watch stops after 5 minutes by default, at most 30 minutes (10 minutes in single-prompt <code>-p</code> runs).</td></tr>
+<tr><td>A short text check in Playwright MCP</td><td><a href="https://github.com/microsoft/playwright-mcp#tools"><code class="keep">browser_wait_for</code></a></td><td>Waits until a text appears or disappears, for 30 seconds at most. Longer waits need another call.</td></tr>
+</tbody></table></div>
+
+<h2 id="limits">Limits and safety</h2>
+<ul>
+<li>Keep your computer awake, your agent chat open and the watched tab open.</li>
+<li>Claude Code ends a background wait after 2 hours at most, and a good agent then starts the next one. In Codex, tell it to keep waiting: nothing wakes it from sleep.</li>
+<li>Only the main page is watched, not a box that another website puts into it (an iframe).</li>
+<li>Do not use it to get past "are you human" checks or CAPTCHAs. Check a website's rules before reloading often; five minutes or slower is gentler.</li>
+<li>In your own Chrome, your agent can read the sign-in cookies of that whole profile. Read <a href="../playwright-extension-claude-code/#safety">what the agent can see in your own Chrome</a>.</li>
+<li>A changed line does not prove success, because an error can trigger it too. Keep permission prompts on and let your agent read the page again before acting.</li>
+</ul>
+
+<h2 id="what-your-agent-does">What your agent does: waiting without polling</h2>
+<p>If you want to inspect the commands, browser-sense has four ways to wait with <code>pw listen</code>. In Claude Code and Antigravity, your agent runs <code>pw listen next</code> in the background and ends its turn. In Codex, it runs in the foreground with a timeout shorter than its own limit.</p>
+<p>To repeat the main build example, save this as <code>build.html</code> and serve it with <code>python3 -m http.server 8938 --bind 127.0.0.1</code>.</p>
 <pre tabindex="0"><code>&lt;!doctype html&gt;
 &lt;meta charset="utf-8"&gt;
 &lt;title&gt;Practice build&lt;/title&gt;
 &lt;h1&gt;Build #128&lt;/h1&gt;
 &lt;p id="status"&gt;Running&lt;/p&gt;
 &lt;script&gt;
-  // Open build.html?after=30 and the build finishes after 30 seconds.
   const after = Number(new URLSearchParams(location.search).get('after')) || 30;
   setTimeout(() =&gt; { document.querySelector('#status').textContent = 'Complete'; }, after * 1000);
 &lt;/script&gt;</code></pre>
-<p>In that folder, start a local server with Python. Leave it running while you try the example.</p>
-<pre tabindex="0"><code>python3 -m http.server 8931 --bind 127.0.0.1</code></pre>
-<p>The timer starts as soon as the page loads. The recorded run used <code>?after=25</code> to set the delay to 25 seconds. Have the commands ready before you open the page.</p>
-<h2 id="tell-claude-what-to-wait-for">Tell Claude what to wait for</h2>
-<p>If you need to set up browser-sense, see <a href="#installation">Installation</a>. Give Claude these instructions in the main conversation.</p>
-<blockquote><p>Open the build page and start the listener right away. Check the status once. If it still says Running, run the last command in the background with your Bash tool. End your turn while it waits. When it finishes, read the result. Take a fresh snapshot and report the status of build #128.</p></blockquote>
-<pre tabindex="0"><code>pw open 'http://127.0.0.1:8931/build.html?after=25'
-pw listen start '#status' --name build --on text --match 'Complete'
-pw listen next build --timeout 30m</code></pre>
-<p>The selector <code>#status</code> picks the paragraph that says <b>Running</b>. The name <code>build</code> connects the wait to that listener. The filter keeps text changes that contain <b>Complete</b>. It ignores letter case. On a real page, that could also match <b>Incomplete</b>. Use <code>--match '/^Complete$/'</code> if the whole status must match.</p>
-<p>If the page already says <b>Complete</b> when you attach the listener, the change has already happened. Read the current status. To repeat the exercise, stop the listener with <code>pw listen stop build</code> and run the commands again.</p>
-<h2 id="read-the-recorded-result">Read the recorded result</h2>
-<p>This excerpt starts with the reply to <code>pw listen start</code>. The line after the time marker is the reply to <code>pw listen next</code>.</p>
-<pre tabindex="0"><code>{"status": "listening", "listener": "build", "target": "#status", "element": {"tag": "p"}, "follows_replacement": true, "on": ["text"], "match": "Complete", "debounce_ms": 500, "url": "http://127.0.0.1:8931/build.html?after=25", "tab": 0, "replaced": false}
---- next, 19:07:11
-{"status": "event", "listener": "build", "kind": "text", "text": "Complete", "tag": "p", "count": 1, "seq": 1, "at": "2026-12-22T13:37:34.088Z", "url": "http://127.0.0.1:8931/build.html?after=25", "tab": 0, "pending": 0, "dropped": 0, "skipped_self": 0}
-exit 0, 19:07:35</code></pre>
-<p>The clock times are local, and the time inside the event is UTC. The text changed at 34 seconds past the minute, and the command had ended one second later.</p>
-<p>The first line confirms that the listener attached to the paragraph. The event says its text changed to <b>Complete</b>. The command exited with code <code>0</code>. The event describes what happened at that moment. A fresh snapshot tells Claude whether the page still shows the same build.</p>
-<h2 id="on-a-real-build-page">On a real build page</h2>
-<p>On the same day we used it on <a href="https://gitlab.com/gitlab-org/gitlab/-/jobs/19220744668">a job in GitLab's own project</a>, without signing in. The command waited for almost 7 minutes. It ended about two seconds after the time GitLab shows for the end of the job.</p>
-<p>This works only if the page updates by itself. When we looked at a GitHub Actions run without signing in, it still said "In progress" 50 seconds after the run had ended. We did not test it signed in. Before you rely on a page, watch it once and see whether it changes without a reload.</p>
-<h2 id="what-happens-in-the-page">What happens in the page</h2>
-<p>The browser keeps a tree of elements called the DOM. A <a href="https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver">MutationObserver</a> lets code receive a notice when part of that tree changes. Here the timer replaces the paragraph text. The listener records the change in a queue inside the page.</p>
-<p>That queue matters if the build finishes between <code>start</code> and <code>next</code>. The change can already be waiting when Claude runs <code>next</code>. A small program checks the listener about 7 times a second. No model runs while it waits.</p>
-<h2 id="what-wakes-claude-code">What wakes Claude Code</h2>
-<p>Claude Code can keep a <a href="https://code.claude.com/docs/en/tools-reference#background-commands">background command</a> running after the current turn ends. When <code>next</code> finishes, Claude Code gets a completion notice and starts another turn. Each wake-up is a normal turn that costs tokens. If you run the command yourself in a separate terminal, Claude gets no notice.</p>
-<p>A timeout also ends the command. Exit code <code>124</code> means the wait expired. Check the current status before starting another wait. For example, a failed build might never display <b>Complete</b>.</p>
-<p>In Codex, the command only waits. Its exit does not wake an idle Codex session.</p>
-<h2 id="how-to-wait-without-browser-sense">How to wait without browser-sense</h2>
-<h3 id="use-monitor-for-a-custom-check">Use Monitor for a custom check</h3>
-<p>Claude Code’s <a href="https://code.claude.com/docs/en/tools-reference#monitor-tool">Monitor tool</a> sends Claude each line a script prints. Use it when you want to decide in code which changes deserve a message.</p>
-<p>If your project already has <a href="https://playwright.dev/docs/library">Playwright</a> and Chromium, save this as <code>watch.mjs</code>. Ask Claude to use Monitor to run <code>node watch.mjs</code>. This script opens its own copy of the practice page.</p>
-<pre tabindex="0"><code>import { chromium } from 'playwright'
 
-const browser = await chromium.launch()
-try {
-  const page = await browser.newPage()
-  await page.goto('http://127.0.0.1:8931/build.html?after=25')
-  const status = page.locator('#status').filter({ hasText: /^Complete$/ })
-  await status.waitFor({ timeout: 0 })
-  console.log(await status.textContent())
-} finally {
-  await browser.close()
-}</code></pre>
-<p><code>timeout: 0</code> lets the script wait as long as it takes. Without it, Playwright gives up after 30 seconds. The script checks the exact text inside the status paragraph. Another part of the page could say <b>Complete</b> without triggering it.</p>
-<h3 id="use-playwright-mcp-for-a-text-check">Use Playwright MCP for a text check</h3>
-<p>If Claude already has <a href="https://github.com/microsoft/playwright-mcp#tools">Playwright MCP</a>, ask it to open the same practice URL there. Have it call <code>browser_wait_for</code> with <code>{"text":"Complete","time":30}</code>. The <code>time</code> value sets the timeout in seconds, and 30 is the most it accepts. For a longer build Claude has to call it again. This works well when the word is unique on the page. To wait for <b>Running</b> to disappear, use <code>{"textGone":"Running","time":30}</code>.</p>
-<h2 id="limits">Limits</h2>
-<p>Keep the computer awake and the conversation open. The watched page must stay open too. A reload or a new page in that tab ends the listener. Check the new page before attaching another listener. You can only watch elements in the main page, outside any iframe.</p>
-<p>Support for Windows and Linux is new. The full sign-up flow in the <a href="../manual-login-and-resume/">manual login guide</a> was tested only on a practice page.</p>
+<h3>1. Page updates by itself</h3>
+<p>Watches <code>#status</code> with a <a href="https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver">MutationObserver</a> and ignores letter case. On a real page, <b>Complete</b> also matches <b>Incomplete</b>; use <code>--match '/^Complete$/'</code> for an exact match.</p>
+<pre tabindex="0"><code>pw open 'http://127.0.0.1:8938/build.html?after=25'
+pw listen start '#status' --name build --on text --match 'Complete'
+pw listen next build --timeout 2m</code></pre>
+<pre tabindex="0"><code>{"status": "event", "listener": "build", "kind": "text", "text": "Complete", "tag": "p", "count": 1, "seq": 1, "at": "2026-12-29T14:22:43.711Z", "url": "http://127.0.0.1:8938/build.html?after=25", "tab": 0, "pending": 0, "dropped": 0, "skipped_self": 0}</code></pre>
+
+<h3>2. Wait until a status stays true</h3>
+<p><code>--stays</code> (added in <a href="https://github.com/Veer376/browser-sense/releases/tag/v1.0.17">version 1.0.17</a>) waits until the match holds without a break. Our practice page flipped <b>Red</b> to <b>Green</b> at 6s, back to <b>Red</b> at 9s, then <b>Green</b> at 12s. The listener ignored the 3-second blip and woke 8 seconds after the second change.</p>
+<pre tabindex="0"><code>pw listen start '#status' --name stable --on text --match 'Green' --stays 8s
+pw listen next stable --timeout 2m</code></pre>
+<pre tabindex="0"><code>{"status": "event", "listener": "stable", "kind": "text", "text": "Green", "tag": "p", "before": "Red", "count": 1, "seq": 1, "at": "2026-12-29T14:23:06.611Z", "url": "http://127.0.0.1:8938/flap.html?offset=6", "tab": 0, "pending": 0, "dropped": 0, "skipped_self": 0, "since": "2026-12-29T14:22:58.587Z"}</code></pre>
+
+<h3>3. Keep lists and chats apart</h3>
+<p><code>--key</code> tracks items by an id attribute so re-rendered rows, dividers and older history stay quiet. Our test started with <code>"known": 2</code>. It ignored removing and re-adding row 2, a divider without <code>data-id</code>, and older row <code>0</code> at the top. Only new row <code>3</code> woke it.</p>
+<pre tabindex="0"><code>pw listen start '#messages' --name chat --on added --key data-id --new-at end
+pw listen next chat --timeout 2m</code></pre>
+<pre tabindex="0"><code>{"status": "event", "listener": "chat", "kind": "added", "text": "Maya: Ready to ship.", "key": "3", "tag": "li", "count": 1, "seq": 1, "at": "2026-12-29T14:23:21.485Z", "url": "http://127.0.0.1:8938/list.html?offset=6", "tab": 0, "pending": 0, "dropped": 0, "skipped_self": 0}</code></pre>
+
+<h3>4. Reload a page that does not update by itself</h3>
+<p><code>--reload</code> (added in <a href="https://github.com/Veer376/browser-sense/releases/tag/v1.0.23">version 1.0.23</a>) reloads the page at your interval, at least <code>1m</code>. Use <code>--reload 5m</code> on real sites. It never submits a form twice, pauses while someone types, and skips text outside your target. It cannot be combined with <code>--stays</code>, <code>--key</code> or <code>--on</code>.</p>
+<pre tabindex="0"><code>pw listen start '#order' --name order --reload 1m
+pw listen next order --timeout 4m</code></pre>
+<pre tabindex="0"><code>{"status": "event", "listener": "order", "kind": "reload", "text": "Shipped", "before": "Preparing", "count": 1, "seq": 1, "at": "2026-12-29T14:30:02.268Z", "url": "http://127.0.0.1:8938/order", "tab": 0, "pending": 0, "dropped": 0, "skipped_self": 0}</code></pre>
+<p>Exit code <code>0</code> means an event (or a note you wrote in the page). Exit code <code>124</code> means the timeout expired. Exit code <code>3</code> means that the wait lost its place: without <code>--reload</code> the page reloaded or moved on, with it the watched part is gone, often because a sign-in ended. Run <code>pw listen stop &lt;name&gt;</code> when you finish.</p>
+
 <h2 id="installation">Installation</h2>
-<p>Paste this into Claude Code. It installs browser-sense for all your projects and sets it up with you.</p>
-<pre tabindex="0"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+<p>Paste this into Claude Code, Codex or Antigravity. It installs browser-sense for all your projects and sets it up with you.</p>
+<pre class="wrap"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
 npx -y skills add Veer376/browser-sense -g -y
 Then follow ~/.agents/skills/browser-sense/references/setup.md
 Keep it short: show me only its step cards, one at a time.</code></pre>
-<p>If you would rather keep your own Chrome out of it, say "skip" when Claude asks to connect it. Then it uses a separate browser. Read <a href="../playwright-extension-claude-code/#safety">what the agent can see in your own Chrome</a>. You find the source and the setup steps on <a href="https://github.com/Veer376/browser-sense">GitHub</a>.</p>
-<p>Tested on macOS on 23 December 2026 with browser-sense 1.0.6. The two Playwright ways were tested on 22 December with Playwright 1.66.1.</p>
+<p>Say "skip" during setup to keep your own Chrome out of it. The source is on <a href="https://github.com/Veer376/browser-sense">GitHub</a>.</p>
+<p class="tested">Tested on macOS on 29 December 2026 with browser-sense 1.0.27 and Playwright CLI 0.1.19 in a separate browser, the parcel page with Claude Code. We checked the other tools on their own websites that day.</p>
 </article>
-<p class="next">Next: <a href="../manual-login-and-resume/">How to make Claude Code wait while you sign in to a website</a></p>
+<p class="next">Next: <a href="../watch-a-page-behind-a-login/">Get told when a page you are signed in to changes</a></p>
 </main>
 
 <footer class="wrap">
-  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.</p>
+  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.<br><a href="../../">Start page</a> · <a href="../">Guides</a></p>
 </footer>
 
 <!-- Counts visits. The fixed version and its hash make sure that it stays the script we read. -->

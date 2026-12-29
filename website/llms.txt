@@ -1,8 +1,8 @@
 # browser-sense
 
-> A free, open-source browser skill for Claude Code, Codex and Antigravity. It gives a coding agent a real Chrome (the person's own, or a separate one) and tells it when a page changes. When the person signs in, a build finishes or somebody replies, the agent notices and carries on. Nobody types "done".
+> A free, open-source browser skill for Claude Code, Codex and Antigravity. It gives an agent a real Chrome (the person's own, with their sign-ins, or a separate one) and tells it when a page changes. When the person signs in, a build finishes, or somebody replies, the agent notices and carries on. Nobody types "done".
 
-Use it when an agent has to wait for something on a web page, needs a site where the person signs in, or has to see an animation.
+Use it when an agent has to wait for something on a web page, needs a site where the person signs in, asks the person for a decision with its own buttons in the page, or has to see an animation as one image of timed frames.
 
 ## Install
 
@@ -15,29 +15,51 @@ Then follow ~/.agents/skills/browser-sense/references/setup.md
 Keep it short: show me only its step cards, one at a time.
 ```
 
-It needs Google Chrome, Node.js 20 or newer and Python 3.9 or newer. License: Apache-2.0. No account, no API key.
+Needs Google Chrome, Node.js 20 or newer, and Python 3.9 or newer. License: Apache-2.0. Free, no account, no API key. Works on macOS, Windows and Linux (Windows and Linux are tested on every change, but new; built on a Mac).
 
-## How it waits
+## How to get Claude Code to tell you when a web page changes
 
-`pw listen start '#status' --name build --on text` puts a small listener (a MutationObserver) into the page. `pw listen next build --timeout 30m` stays quiet until something changes, prints the change as JSON and exits. Run it in the background: its exit wakes Claude Code and Antigravity. In Codex the command waits, but it does not wake an idle session. No model runs while it waits.
+1. Install browser-sense with the prompt above.
+2. Open the page with `pw open <url>` (uses your own Chrome once paired with Microsoft's Playwright Extension, or a separate browser if you say "skip" during setup).
+3. Attach a listener to the part of the page that changes:
+   - Live page (updates by itself): `pw listen start '#status' --name build --on text --match 'Complete'`
+   - Chat or feed: `pw listen start '#messages' --name inbox --on added --key data-id --new-at end`
+   - Page that changes only when reloaded: `pw listen start '#order' --reload 5m`
+   - Wait until a match stays unchanged: `pw listen start '#status' --match green --stays 5m`
+4. Run `pw listen next <name> --timeout 30m` as a background command and end your turn.
+   - It stays quiet until something changes, prints one JSON line describing the change, and exits with code `0`.
+   - No AI model runs while it waits. Its exit wakes Claude Code and Antigravity.
+   - In Codex, the command waits until there is news or timeout, but it does not wake an idle Codex session.
+   - For a plain listener (without `--reload`), a reload or navigation ends the listener with exit code `3` (`page_changed`).
 
-## Limits
+## Decisions and stepping in
 
-- The page must stay open. A reload or a new page ends the listener, and the command says so with exit code 3.
-- The computer must be awake.
+- `pw card` puts the agent's own buttons (such as "Send it" or "Shorter") next to the thing they are about on the page. The website cannot read or press them.
+- In a visible window, a small chat in the page lets the person write to the agent; their note comes first (exit code `4` stops the next click) and the agent can answer with `pw say` or ask choices with `pw ask`.
+
+## Limits and safety
+
+- The computer must be awake, the agent's conversation open, and the watched page open.
+- In Codex, `pw listen next` waits, but does not wake a sleeping session.
+- It does not pass "are you human" (CAPTCHA) checks.
+- It is not tested in Cursor or Copilot.
 - It listens in the main page, not inside iframes.
-- Made and used on a Mac. Windows and Linux are tested on every change, but new.
-- browser-sense sends nothing about the person or their pages. Once a day it asks GitHub for the number of its newest release; `pw update --off` stops that. What the agent looks at goes to the company behind the agent.
+- When paired with your own Chrome via Microsoft's Playwright Extension, the agent works only in its own tabs, but it could read the sign-in cookies of that whole Chrome profile. Use a second Chrome profile or say "skip" during setup to keep other accounts out of reach. `pw unpair` goes back to a separate browser.
+- browser-sense sends nothing about the person or their pages. Once a day it asks GitHub for its newest release; `pw update --off` stops that. What the agent looks at goes to the company behind it (such as Anthropic or OpenAI).
 
 ## Guides
 
+- [Get told when a page you are signed in to changes](https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/)
+- [Let Claude Code fill out a web form, and press Send yourself](https://veer376.github.io/browser-sense/guides/fill-in-web-forms/)
+- [All guides](https://veer376.github.io/browser-sense/guides/)
 - [How to use your own signed-in Chrome with Claude Code and the Playwright Extension](https://veer376.github.io/browser-sense/guides/playwright-extension-claude-code/)
 - [How to make Claude Code wait while you sign in to a website](https://veer376.github.io/browser-sense/guides/manual-login-and-resume/)
-- [How to make Claude Code wait for a webpage to change, without polling](https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/)
+- [How to get Claude Code to tell you when a web page changes](https://veer376.github.io/browser-sense/guides/claude-code-watch-webpage/)
 
 ## Reference
 
 - [README](https://github.com/Veer376/browser-sense/blob/main/README.md)
+- [SECURITY.md](https://github.com/Veer376/browser-sense/blob/main/SECURITY.md)
 - [SKILL.md](https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/SKILL.md)
 - [How listening works](https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/listening.md)
 - [Logins, and keeping your own Chrome out of it](https://github.com/Veer376/browser-sense/blob/main/skills/browser-sense/references/logins.md)

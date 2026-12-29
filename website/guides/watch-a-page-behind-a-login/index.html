@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor a website behind a login, without sharing a password</title>
+<meta name="description" content="Sign in yourself, and your AI agent tells you when an order, a free appointment or a price changes on a page behind your login. With the text to paste.">
+<link rel="canonical" href="https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/">
+<meta property="og:title" content="Monitor a website behind a login, without sharing a password">
+<meta property="og:description" content="Sign in yourself, and your AI agent tells you when an order, a free appointment or a price changes on a page behind your login. With the text to paste.">
+<meta property="og:site_name" content="browser-sense">
+<meta property="og:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Monitor a website behind a login, without sharing a password">
+<meta name="twitter:description" content="Sign in yourself, and your AI agent tells you when an order, a free appointment or a price changes on a page behind your login. With the text to paste.">
+<meta name="twitter:image" content="https://veer376.github.io/browser-sense/media/og.png">
+<meta name="twitter:image:alt" content="browser-sense: Give your agent ears. It hears what happens in the browser and carries on.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;700&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../site.css">
+<link rel="stylesheet" href="../guide.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "Get told when a page you are signed in to changes", "description": "Sign in yourself, and your AI agent tells you when an order, a free appointment or a price changes on a page behind your login. With the text to paste.", "image": ["https://veer376.github.io/browser-sense/media/og.png"], "datePublished": "2026-12-29", "dateModified": "2026-12-29", "inLanguage": "en", "mainEntityOfPage": "https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/", "url": "https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/", "author": {"@type": "Person", "name": "Veer376", "url": "https://github.com/Veer376"}, "publisher": {"@type": "Organization", "name": "browser-sense", "url": "https://veer376.github.io/browser-sense/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "browser-sense", "item": "https://veer376.github.io/browser-sense/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://veer376.github.io/browser-sense/guides/"}, {"@type": "ListItem", "position": 3, "name": "Get told when a page you are signed in to changes", "item": "https://veer376.github.io/browser-sense/guides/watch-a-page-behind-a-login/"}]}]}</script>
+</head>
+<body>
+
+<header class="top wrap">
+  <a class="name" href="../../"><img src="../../favicon.svg" width="24" height="24" alt="">browser-sense</a>
+  <nav><a href="../">Guides</a><a href="../../#setup">Set it up</a><a href="https://github.com/Veer376/browser-sense">GitHub</a></nav>
+</header>
+
+<main class="wrap">
+<article>
+<h1>Get told when a page you are signed in to changes</h1>
+<p>You can monitor a website behind a login without giving anybody your password. You sign in yourself, on your own computer. With <a href="https://github.com/Veer376/browser-sense">browser-sense</a>, your AI agent loads the page again every few minutes, and tells you when the line you care about changes: an order that shipped, a free appointment, something back in stock.</p>
+
+<h2 id="paste-this">Paste this into your AI agent</h2>
+<p>First time? Do the <a href="#installation">installation</a> first. Then change the words in CAPITALS and paste this into Claude Code, Codex or Antigravity.</p>
+<blockquote><p>Watch PAGE ADDRESS for me with browser-sense, outside your sandbox.<br>
+Open it where I can see it so I can sign in myself (never ask for my password or cookies). If it asks me to sign in, tell me and wait until I am in.<br>
+Then reload it every 5 MINUTES and watch only the box that shows WHAT YOU CARE ABOUT (not clocks or other parts of the page). Set a text match so it wakes me only when WHAT SHOULD MATCH appears, and stays quiet on any other change.<br>
+Run the wait in the background and end your turn. When it wakes you, read the page again and tell me what changed. If my sign-in runs out or you see an "are you human" check, stop and tell me.<br>
+Click nothing and submit nothing.</p></blockquote>
+<p>Say exactly what counts. “1 or more free” is better than “a number and the word free”, because “0 free” has a number too. If your page changes without a reload, <a href="../claude-code-watch-webpage/">this guide</a> fits better.</p>
+<p><b>In Codex,</b> take out “in the background and end your turn”. Codex has to keep waiting, because nothing wakes it from sleep.</p>
+
+<h2 id="step-by-step">How to monitor a website behind login</h2>
+<ol>
+<li>Your page opens in Chrome. If you connected your own Chrome, you may be signed in already. Otherwise a separate window opens.</li>
+<li>If the page asks, you type your password and code yourself. You don’t have to say “done”: <a href="../manual-login-and-resume/">your agent notices</a>.</li>
+<li>Your agent picks the box you named and ignores clocks or counters outside it.</li>
+<li>It loads the page again at the pace you chose. The AI model rests meanwhile, and a form is never sent a second time.</li>
+<li>Unchanged reloads stay quiet. A matching change wakes Claude Code or Antigravity, which reads the page again and reports it. If your sign-in runs out, it stops and tells you.</li>
+</ol>
+
+<h2 id="real-run">A real run</h2>
+<p>On a practice clinic website that needs a sign-in, the page first showed <code>No free appointments</code> next to a changing clock. Reload 1 stayed at <code>No free appointments</code>. Reload 2 changed to <code>1 free: Tuesday 10:30</code>.</p>
+<p>We gave the paste-in text above to a fresh Antigravity agent with a 1-minute reload and a dummy practice login. It watched only the appointment box and went to sleep. Reload 1 woke nobody. After reload 2, it woke in 2 minutes 3 seconds, checked the page again, and reported (shortened):</p>
+<blockquote><p>Appointments box: No free appointments → 1 free: Tuesday 10:30. Still signed in. Clicked and submitted nothing after the practice login.</p></blockquote>
+<p>In another test we ended the sign-in on the server. The next reload landed on the sign-in page, and the wait ended with <code>lost</code>, instead of waiting for nothing.</p>
+
+<h2 id="when-not-to-use">When another tool is better</h2>
+<p>This stops when your computer sleeps or the agent closes. Checked on each website on 29 December 2026.</p>
+<div class="table" tabindex="0" role="region" aria-label="Alternatives compared"><table>
+<thead><tr><th>Tool</th><th>Better when</th><th>Sign-in and price</th></tr></thead>
+<tbody>
+<tr><td><a class="keep" href="https://visualping.io/pricing">Visualping</a></td><td>Your laptop is closed.</td><td>Free: 5 pages, 150 checks a month, every 60 minutes. From $14 a month. Its cloud needs your login or your cookies; the extension’s <a href="https://visualping.io/blog/how-to-monitor-password-protected-websites-using-visualping">Device mode</a> runs on your computer.</td></tr>
+<tr><td><a class="keep" href="https://distill.io/pricing/">Distill.io</a></td><td>You want local alerts with no AI agent.</td><td>Free: 25 pages, 5 of them in the cloud, the others while your browser is open. From $15 a month.</td></tr>
+<tr><td><a class="keep" href="https://pagecrawl.io/pricing">PageCrawl.io</a></td><td>The site asks for a code by email or app, and your laptop is closed.</td><td>Free: 6 pages, 220 checks a month. Then $160 a year. <a href="https://pagecrawl.io/blog/monitor-website-two-factor-authentication-otp-codes">It reads the code from your email or makes the app’s code</a>, but not SMS.</td></tr>
+<tr><td><a class="keep" href="https://changedetection.io/">changedetection.io</a></td><td>You run an always-on server or want Slack alerts.</td><td>Free if you run it on your own server, or $8.99 a month. It can replay a login.</td></tr>
+<tr><td><a class="keep" href="https://uptimerobot.com/free-tools/appointment-availability-monitoring/">UptimeRobot</a></td><td>The slot page needs no sign-in.</td><td>50 pages free. Public pages only.</td></tr>
+</tbody></table></div>
+
+<h2 id="limits">Limits, safety and site rules</h2>
+<ul>
+<li>Keep your computer awake, the tab open, and the agent conversation open.</li>
+<li>Claude Code ends a background wait after 2 hours at most. Tell it to start the next one if you need longer. Codex waits, but nothing wakes it from sleep.</li>
+<li>Never use this for ticket or visa slot grabbing. Respect site rules; 1 minute is the minimum reload, and 5 or 15 minutes is gentler on the website.</li>
+<li>No "are you human" checks or CAPTCHAs. Stop if one appears.</li>
+<li>With your own Chrome connected, the agent could read the sign-in cookies of that whole Chrome profile. A second profile, signed in only to this site, keeps the rest out of reach. So does saying “skip” during setup. <a href="../playwright-extension-claude-code/#safety">What that means</a>. The text of the page goes to the company behind your agent.</li>
+</ul>
+
+<h2 id="what-your-agent-does">What your agent does</h2>
+<p>Commands from our recorded run on the local practice server (1-minute minimum reload):</p>
+<pre tabindex="0"><code>pw listen start '#slots' --name appts --reload 1m --match '/[1-9]\d*\s+free/'
+pw listen next appts --timeout 3m</code></pre>
+<p>Match on reload 2 (exit <code>0</code>; reload 1 stayed silent):</p>
+<pre tabindex="0"><code>{"status": "event", "listener": "appts", "kind": "reload", "text": "1 free: Tuesday 10:30", "before": "No free appointments", "count": 1, "seq": 1, "at": "2026-12-29T14:24:50.965Z", "url": "http://127.0.0.1:8946/appointments", "tab": 0, "pending": 0, "dropped": 0, "skipped_self": 0}</code></pre>
+<p>Expired sign-in redirecting to <code>/login?expired=1</code> (exit <code>3</code>):</p>
+<pre tabindex="0"><code>{"status": "lost", "listener": "appts", "reason": "target_removed", "hint": "The watched element left the page and no unique replacement matched its selector. Take a snapshot and run `pw listen start` on the new element."}</code></pre>
+
+<h2 id="installation">Installation</h2>
+<p>Paste this into Claude Code, Codex or Antigravity:</p>
+<pre class="wrap"><code>Install the browser-sense skill for yourself and set it up with me. Run this outside your sandbox:
+npx -y skills add Veer376/browser-sense -g -y
+Then follow ~/.agents/skills/browser-sense/references/setup.md
+Keep it short: show me only its step cards, one at a time.</code></pre>
+<p>Say "skip" during setup to use a separate browser instead of your own Chrome. Source on <a href="https://github.com/Veer376/browser-sense">GitHub</a>.</p>
+
+<p class="tested">Tested on macOS on 29 December 2026 with browser-sense 1.0.27, Playwright CLI 0.1.19 and Chrome 159 on a practice website in a separate browser. An Antigravity agent did the whole run. Your own Chrome, Windows, Linux and real websites were not part of this test.</p>
+</article>
+<p class="next">Next: <a href="../fill-in-web-forms/">Let Claude Code fill out a web form, and press Send yourself</a></p>
+</main>
+
+<footer class="wrap">
+  <p>An independent project by <a href="https://github.com/Veer376">Veer376</a>, built on Playwright CLI. Not an official product of Microsoft, Google, OpenAI or Anthropic. This page counts visits, without cookies. The tool itself counts nothing.<br><a href="../../">Start page</a> · <a href="../">Guides</a></p>
+</footer>
+
+<!-- Counts visits. The fixed version and its hash make sure that it stays the script we read. -->
+<script data-goatcounter="https://browser-sense.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
+</body>
+</html>
