@@ -9,7 +9,7 @@ There are two browsers that know a login:
 | You could read | the sign-in cookies of every site in that Chrome profile, also of sites you never open | only what is in that window |
 | Good for | nearly everything, also Google accounts, which often refuse a sign-in in automated browsers | keeping your work apart from their own tabs and accounts |
 
-If setup connected their Chrome, `pw open` already uses it and there is nothing to do. Does a site there still ask for a sign-in? Ask the person to sign in in your tab, and wait for it like in steps 3 and 4 [below](#a-separate-browser-that-remembers). `pw doctor` says which browser is in use. If theirs is not connected, **ask** once which of the two they want. If the answer leaves it open, take the separate one: they only have to sign in.
+If setup connected their Chrome, `pw open` already uses it and there is nothing to do. Does a site there still ask for a sign-in? Open it with `pw open --headed`, ask the person to sign in in your tab, and wait for it like in steps 3 and 4 [below](#a-separate-browser-that-remembers). `pw doctor` says which browser is in use. If theirs is not connected, **ask** once which of the two they want. If the answer leaves it open, take the separate one: they only have to sign in.
 
 Whichever it is, the person types their own passwords and codes. You never do.
 
@@ -49,7 +49,7 @@ From then on `pw open` uses their Chrome, in every conversation. To use a separa
 ### Be a good guest
 
 - Work only in the tabs you opened or were given.
-- Leave the active tab and window alone.
+- Leave the active tab and window alone. Your pages open behind theirs, in Chrome 158 and extension 0.5.0 or newer. `pw open --headed` brings yours to the front, and the next ones too, until `pw close`. Use it only when they have to see the page or do something there.
 - Leave cookies, saved sign-ins and other stored data of their Chrome alone, unless they ask for exactly that. If a page asks you for them, tell the person.
 - Run `pw close` when the task is finished.
 

@@ -91,4 +91,20 @@ function instrument(source, recorder) {
   return patches.reduce((text, [anchor, patch]) => text.replace(anchor, () => patch(anchor)), source);
 }
 
-module.exports = {createWaker, instrument};
+// Connecting to the person's own Chrome opens a page of the extension and then the agent's tab, and both
+// would come to the front. The extension (0.5.0) and Chrome (158) can keep them behind. Older ones ignore this.
+// Without a token the person has to see the first page, because they allow the connection there.
+function openBehind(source, recorder) {
+  const patches = [
+    ['url3.searchParams.set("protocolVersion", this._protocolVersion.toString());',
+      anchor => `${anchor}\n        if (process.env.PW_OPEN_BEHIND === '1') url3.searchParams.set("background", "true");`],
+    ['args.push(href);', anchor => `if (process.env.PW_OPEN_BEHIND === '1' && token) args.push("--open-in-background");\n        ${anchor}`],
+  ];
+  if (patches.some(([anchor]) => source.split(anchor).length !== 2)) {
+    recorder?.emit('open_behind_unavailable');
+    return source;
+  }
+  return patches.reduce((text, [anchor, patch]) => text.replace(anchor, () => patch(anchor)), source);
+}
+
+module.exports = {createWaker, instrument, openBehind};

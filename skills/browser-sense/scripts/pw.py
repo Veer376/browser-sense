@@ -1028,15 +1028,14 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
     is_open = _session_is_open(session, env)
     known = _opened_with(session) if is_open else None
     if known:
-        kept = {name: value for name, value in known["options"].items() if name not in SCREEN_OPTIONS}
+        leaves = known["own_chrome"] and set(asked) - {"--headed"}  # in front in their Chrome is no wish for a window
+        kept = {} if leaves else {name: value for name, value in known["options"].items() if name not in SCREEN_OPTIONS}
         wanted = {**kept, **asked}
     else:
         wanted = dict(asked)
     own_chrome = env.get("PW_BROWSER_MODE") != "standalone" and not set(wanted) - {"--headed"}
     if own_chrome or "--headed" in wanted:
         env = {"PW_GUIDE": "1", **env}  # someone can see this window: show the light and the chat in it
-    if own_chrome:
-        wanted = {}  # their window is always visible
     as_wanted = (known["options"] == wanted and known["own_chrome"] == own_chrome) if known else not wanted
     if is_open and as_wanted:
         if not urls:
@@ -1052,6 +1051,8 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
         _keep_listening(session, env, any_tab=True)
     if own_chrome:
         seconds = _attach_timeout(env)
+        if "--headed" not in wanted:
+            env = {**env, "PW_OPEN_BEHIND": "1"}  # the person is working in this Chrome right now
         try:
             attach = run_upstream(
                 ["--raw", "attach", "--extension=chrome"], session, env,

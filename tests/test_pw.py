@@ -139,8 +139,12 @@ class OpenTests(PrivateState):
     def test_the_persons_own_chrome_comes_back_after_a_phone_sized_screen(self):
         self.assertEqual(self.open("u", running=False, mode="existing"), ["goto", "u"])
         self.assertTrue(self.attached)
-        self.assertEqual(self.open("u", "--headed", mode="existing"), ["goto", "u"])
+        self.assertEqual(self.open("u", mode="existing"), ["goto", "u"])
         self.assertFalse(self.attached)
+        self.assertEqual(self.open("u", "--headed", mode="existing"), ["goto", "u"])
+        self.assertTrue(self.attached, "the page behind theirs has to come to the front")
+        self.assertEqual(self.open("u", mode="existing"), ["goto", "u"])
+        self.assertFalse(self.attached, "and then it stays there")
         self.assertEqual(self.open("u", "--mobile", mode="existing"), ["open", "u", "--mobile"])
         self.assertEqual(self.open("u", mode="existing"), ["goto", "u"])
         self.assertTrue(self.attached)

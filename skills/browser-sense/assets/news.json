@@ -1,4 +1,5 @@
 [
+  {"version": "1.0.33", "big": true, "new": "Your agent opens its pages behind yours. Your own Chrome no longer jumps there.", "more": "You stay on the page you are working on. A page that you have to see, to sign in for example, still comes to the front."},
   {"version": "1.0.31", "big": true, "new": "Your agent sees what a click really did, also on a slow page.", "more": "It presses something, and the last picture always shows the result. Before, a short look could end too early."},
   {"version": "1.0.31", "new": "Your agent can watch something further down the page.", "more": "It scrolls there by itself, and comes back when a click moves the page away."},
   {"version": "1.0.28", "new": "An answer button stays where it is until you have pressed it.", "more": "Before, it could jump to the side in the first seconds with the chat, and your press missed it."},

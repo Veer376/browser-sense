@@ -22,7 +22,8 @@ if (process.env.PW_SESSION_LABEL) {
     }
     if (process.env.PW_BROWSER_COMPATIBILITY === '1') {
       source = require('./pw-browser-compatibility.cjs').instrument(source, recorder);
-      source = require('./pw-background-tab.cjs').instrument(source, recorder);
+      const background = require('./pw-background-tab.cjs');
+      source = background.openBehind(background.instrument(source, recorder), recorder);
     }
     if (process.env.PW_ACTION_VISUALS === '1')
       source = require('./pw-action-visuals.cjs').instrument(source, recorder);

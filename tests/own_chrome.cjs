@@ -1,6 +1,6 @@
 // Stand-ins for the tests of "your own Chrome", over a throwaway headless Chrome:
 //   node own_chrome.cjs extension <port> <connect url>   Microsoft's Playwright Extension: lends one tab to Playwright
-//   node own_chrome.cjs person <port> <steps.js>         the person at that tab (see person.js)
+//   node own_chrome.cjs person <port> <steps.js> [url]   the person at that tab, or at the one with this in its address (see person.js)
 const fs = require('node:fs');
 
 // While this file exists, the person has not switched on "Allow access to file URLs" for the extension.
@@ -34,7 +34,9 @@ async function connect(port) {
 async function extension(port, address) {
   const chrome = await connect(port);
   chrome.socket.onclose = () => process.exit(0);  // an extension ends together with its Chrome
-  const relay = new WebSocket(new URL(address).searchParams.get('mcpRelayUrl'));
+  const asked = new URL(address).searchParams;
+  const behind = asked.get('background') === 'true';
+  const relay = new WebSocket(asked.get('mcpRelayUrl'));
   await new Promise((done, failed) => { relay.onopen = done; relay.onerror = failed; });
   const tabs = [];  // {targetId, sessionId, children}; a tab's number is its place here
   const tell = (method, ...params) => relay.readyState === WebSocket.OPEN && relay.send(JSON.stringify({method, params}));
@@ -50,7 +52,7 @@ async function extension(port, address) {
       if (filesOff && method === 'DOM.setFileInputFiles') throw Error('{"code":-32000,"message":"Not allowed"}');  // Chrome's own words
       return chrome.send(method, params, sessionId || tabs[tabId].sessionId);
     },
-    'chrome.tabs.create': async ({url}) => ({id: lend((await chrome.send('Target.createTarget', {url: url || 'about:blank'})).targetId)}),
+    'chrome.tabs.create': async ({url}) => ({id: lend((await chrome.send('Target.createTarget', {url: url || 'about:blank', background: behind})).targetId)}),
     'chrome.tabs.remove': ([tabId]) => chrome.send('Target.closeTarget', {targetId: tabs[tabId].targetId}),
   };
   chrome.onEvent = (method, params, sessionId) => {
@@ -79,14 +81,16 @@ async function extension(port, address) {
   if (filesOff) setInterval(() => fs.existsSync(filesOff) || process.exit(0), 100);  // the switch starts the extension again
   await chrome.send('Target.setDiscoverTargets', {discover: true});
   const {targetInfos} = await chrome.send('Target.getTargets');
-  tell('chrome.tabs.onCreated', {id: lend(targetInfos.find(target => target.type === 'page').targetId)});
+  const {targetId} = behind ? await chrome.send('Target.createTarget', {url: 'about:blank', background: true}) : targetInfos.find(target => target.type === 'page');
+  if (!behind) await chrome.send('Target.activateTarget', {targetId});  // the extension brings it to the front
+  tell('chrome.tabs.onCreated', {id: lend(targetId)});
   tell('extension.initialized');
 }
 
-async function person(port, steps) {
+async function person(port, steps, where = '') {
   const chrome = await connect(port);
   const {targetInfos} = await chrome.send('Target.getTargets');
-  const {sessionId} = await chrome.send('Target.attachToTarget', {targetId: targetInfos.find(target => target.type === 'page').targetId, flatten: true});
+  const {sessionId} = await chrome.send('Target.attachToTarget', {targetId: targetInfos.find(target => target.type === 'page' && target.url.includes(where)).targetId, flatten: true});
   const cdp = {send: (method, params) => chrome.send(method, params, sessionId)};
   const page = {
     context: () => ({newCDPSession: async () => cdp}),
@@ -98,5 +102,5 @@ async function person(port, steps) {
   chrome.close();
 }
 
-const [who, port, what] = process.argv.slice(2);
-({extension, person})[who](port, what).catch(error => { console.error(error); process.exit(1); });
+const [who, port, what, where] = process.argv.slice(2);
+({extension, person})[who](port, what, where).catch(error => { console.error(error); process.exit(1); });
