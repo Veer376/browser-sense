@@ -26,7 +26,7 @@
 ## Used most from Playwright CLI
 
 ```bash
-pw open <url> [--headed] [--mobile | --device "iPhone 15"]
+pw open <url> [--separate] [--headed] [--mobile | --device "iPhone 15"]
 pw goto <url>            pw go-back               pw reload
 pw snapshot [target]     pw find "text"
 pw click e12             pw hover e12             pw check e12
@@ -41,7 +41,7 @@ pw eval "element => element.textContent" e12
 
 A target is a ref from the latest snapshot (`e12`), a CSS selector or a Playwright selector.
 
-`open` keeps the browser you have and goes to the page. It starts a new one when you ask for something different, and says so: `--headed` and `--profile` then last until `pw close` (in the person's own Chrome, `--headed` opens a new tab in front of theirs), `--mobile` and `--device` until the next `pw open` without them. `--device` needs a Playwright device name such as `"iPhone 15"`, with exact spelling; an unknown name stops `pw open` with exit code 2 and leaves an open browser as it is.
+`open` keeps the browser you have and goes to the page. It starts a new one when you ask for something different, and says so: `--separate`, `--headed` and `--profile` then last until `pw close` (in the person's own Chrome, `--headed` opens a new tab in front of theirs), `--mobile` and `--device` until the next `pw open` without them. `--device` needs a Playwright device name such as `"iPhone 15"`, with exact spelling; an unknown name stops `pw open` with exit code 2 and leaves an open browser as it is.
 
 `eval` takes one expression or one function. For several statements, write a function: `pw eval "() => { const rows = document.querySelectorAll('tr'); return rows.length }"`.
 
