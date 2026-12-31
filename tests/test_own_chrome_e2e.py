@@ -43,12 +43,13 @@ class OwnChromeE2E(unittest.TestCase):
             self.assertLess(time.monotonic(), end, "Chrome did not start within a minute")
             time.sleep(0.1)
         self.port = written.split()[0]
+        self.started = self.live.cwd / "started"  # what Chrome was started with, the last time
         opener = self.live.cwd / ("opener.exe" if support.WINDOWS else "chrome")
         lend = ["node", str(HERE / "own_chrome.cjs"), "extension", self.port]
         if support.WINDOWS:
-            opener.write_bytes(support.pw.setup.windows_program(f"import subprocess, sys\nsubprocess.run([*{lend}, sys.argv[1]])\n"))
+            opener.write_bytes(support.pw.setup.windows_program(f"import subprocess, sys\nopen({str(self.started)!r}, 'w').write(' '.join(sys.argv[1:]))\nsubprocess.run([*{lend}, sys.argv[-1]])\n"))
         else:
-            opener.write_text(f"#!{sys.executable}\nimport os, sys\nos.execvp('node', [*{lend}, sys.argv[1]])\n", encoding="utf-8")
+            opener.write_text(f"#!{sys.executable}\nimport os, sys\nopen({str(self.started)!r}, 'w').write(' '.join(sys.argv[1:]))\nos.execvp('node', [*{lend}, sys.argv[-1]])\n", encoding="utf-8")
             opener.chmod(0o755)
         self.live.env.update(PW_BROWSER_MODE="existing", PLAYWRIGHT_MCP_EXECUTABLE_PATH=str(opener),
                              PLAYWRIGHT_MCP_EXTENSION_TOKEN="t" * 43, PW_ACTION_VISUALS="1")
@@ -70,10 +71,10 @@ class OwnChromeE2E(unittest.TestCase):
         self.assertEqual(result.returncode, 0, f"{args[:2]}: {result.stdout[-300:]} {result.stderr[-800:]}")
         return result.stdout
 
-    def person(self, steps: str):
+    def person(self, steps: str, where: str = ""):
         script = self.live.cwd / f"person-{time.time_ns()}.js"
         script.write_text(f"async page => {{\n{PERSON}\n{steps}\n}}", encoding="utf-8")
-        result = subprocess.run(["node", str(HERE / "own_chrome.cjs"), "person", self.port, str(script)],
+        result = subprocess.run(["node", str(HERE / "own_chrome.cjs"), "person", self.port, str(script), where],
                                 encoding="utf-8", capture_output=True, timeout=60, check=False)
         self.assertEqual(result.returncode, 0, result.stderr[-800:])
         return json.loads(result.stdout) if result.stdout.strip() else None
@@ -94,7 +95,7 @@ class OwnChromeE2E(unittest.TestCase):
         return subprocess.CompletedProcess(command, running.returncode, output, error)
 
     def test_the_person_and_the_agent_share_a_tab(self):
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         self.assertIn("Pay now", self.ok("snapshot"))
         time.sleep(0.6)
@@ -138,7 +139,7 @@ class OwnChromeE2E(unittest.TestCase):
         does: on a page that sleeps, the click needs the fallback, and `replace` and `hover` fail."""
         # Instead of five seconds. A page that sleeps never gets ready, so this still finds it.
         self.live.env["PLAYWRIGHT_MCP_TIMEOUT_ACTION"] = "60000"
-        self.ok("open", self.live.base + "/busy.html")
+        self.ok("open", "--headed", self.live.base + "/busy.html")
         self.live.opened = True
         self.the_person_opens_another_tab()
         self.assertEqual(self.value("document.visibilityState"), "hidden")
@@ -163,8 +164,29 @@ class OwnChromeE2E(unittest.TestCase):
         while (state := self.value("[document.visibilityState, seen.at(-1), seen.includes('visible')]")) != ["hidden", "hidden", True]:
             self.assertLess(time.monotonic(), end, f"the page did not go back to sleep: {state}")
 
-    def test_a_tab_that_the_person_looks_at_is_left_alone(self):
+    def test_the_agents_page_opens_behind_theirs(self):
+        def seen():
+            theirs = self.person("return await page.evaluate(() => document.visibilityState)", "about:blank")
+            return self.value("document.visibilityState"), theirs
+
         self.ok("open", self.live.base + "/busy.html")
+        self.live.opened = True
+        self.assertIn("--open-in-background ", self.started.read_text())
+        self.assertEqual(seen(), ("hidden", "visible"))
+        self.ok("click", "#post")
+        self.assertEqual(self.value("posts.textContent"), "1")
+        self.ok("tab", "new", self.live.base + "/guide.html")
+        self.assertEqual(seen(), ("hidden", "visible"))
+
+        # Setup, or a page where they have to sign in: they should see this one, and the next ones too.
+        self.ok("open", "--headed", self.live.base + "/guide.html")
+        self.assertNotIn("background", self.started.read_text())
+        self.assertEqual(self.value("document.visibilityState"), "visible")
+        self.ok("open", self.live.base + "/busy.html")
+        self.assertEqual(self.value("document.visibilityState"), "visible")
+
+    def test_a_tab_that_the_person_looks_at_is_left_alone(self):
+        self.ok("open", "--headed", self.live.base + "/busy.html")
         self.live.opened = True
         self.ok("click", "#post")
         time.sleep(2)
@@ -179,7 +201,7 @@ class OwnChromeE2E(unittest.TestCase):
         film.write_bytes(b"film")
         upload = self.live.base + "/upload.html"
         window = switch.with_name("files-are-off.window")
-        self.ok("open", upload)
+        self.ok("open", "--headed", upload)
         self.live.opened = True
         self.ok("click", "#pick")
         self.assertEqual(window.read_text(), "caught")
@@ -202,13 +224,13 @@ class OwnChromeE2E(unittest.TestCase):
         switch.unlink()
         output, error = waiting.communicate(timeout=30)
         self.assertNotEqual(waiting.returncode, 0, output + error)
-        self.ok("open", upload)
+        self.ok("open", "--headed", upload)
         self.ok("click", "#pick")
         self.ok("upload", str(film))
         self.assertEqual(self.value("chosen.textContent"), "my film.mp4")
 
     def test_nothing_keeps_running_when_the_person_quits_chrome(self):
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.assertIsNotNone(self.person("await wait(300); return look()"))
         mail = self.live.home / ".local/state/pw-adapter/notes" / self.live.session
         background = json.loads((mail / "browser.json").read_text())["pid"]
@@ -225,7 +247,7 @@ class OwnChromeE2E(unittest.TestCase):
         self.assertFalse(support.system.running(background))
 
     def test_writing_stops_a_script_that_is_already_running(self):
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         self.ok("eval", "() => { document.getElementById('name').addEventListener('click', () => { window.clicks = (window.clicks || 0) + 1; }); return 1; }")
         script = self.live.cwd / "script.js"
@@ -245,7 +267,7 @@ class OwnChromeE2E(unittest.TestCase):
         self.ok("click", "#pay")
 
     def test_the_agents_text_and_the_persons_text_do_not_mix(self):
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         self.person("await openBox(); await press('Escape')")
         told = "Not those. The back row please"
@@ -262,7 +284,7 @@ class OwnChromeE2E(unittest.TestCase):
 
         The person is twice as fast as the fastest typist. If they were as fast as the agent, nobody
         could say who pressed a letter that both press at the same moment."""
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         self.person("await openBox(); await press('Escape')")
         text = "The quick brown fox jumps over the lazy dog. " * 40
@@ -276,7 +298,7 @@ class OwnChromeE2E(unittest.TestCase):
         self.assertEqual(self.page()["name"], text)
 
     def test_the_person_writes_the_same_letter_as_an_agent_that_types_slowly(self):
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         script = self.live.cwd / "script.js"
         script.write_text("async page => { await page.focus('#name'); await page.keyboard.type('o'.repeat(40), {delay: 90}); }", encoding="utf-8")
@@ -294,7 +316,7 @@ class OwnChromeE2E(unittest.TestCase):
 
     def test_the_first_letters_after_opening_the_chat_keep_their_order(self):
         """The agent types slowly, and it takes a moment until it knows that the chat is open."""
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         self.person("await openBox(); await press('Escape'); await wait(400)")
         script = self.live.cwd / "script.js"
@@ -310,7 +332,7 @@ class OwnChromeE2E(unittest.TestCase):
 
     def test_a_press_on_the_chat_counts_when_the_agent_presses_at_the_same_moment(self):
         """They share one mouse, and Chrome sees no click when another press comes between down and up."""
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         steps = {
             "the agent's down comes in between": "await down(...button); await down(5, 300); await up(...button); await up(5, 300);",
@@ -326,7 +348,7 @@ class OwnChromeE2E(unittest.TestCase):
 
     def test_a_press_on_the_chat_never_lands_on_the_page(self):
         """The page has its Pay button right under the button of the chat."""
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         script = {
             "it looks": ("interaction-slow.js", "await page.waitForTimeout(1500);", 0),
@@ -347,7 +369,7 @@ class OwnChromeE2E(unittest.TestCase):
                 self.assertLessEqual(self.person("return page.evaluate(() => window.pays)"), clicks)
 
     def test_the_person_writes_on_while_a_new_page_comes(self):
-        self.ok("open", self.live.base + "/guide.html")
+        self.ok("open", "--headed", self.live.base + "/guide.html")
         self.live.opened = True
         told = "One more thing, please take the window seat and not the aisle"
         # The new page comes once they are writing, however slow this machine is.

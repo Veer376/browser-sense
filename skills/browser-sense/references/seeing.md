@@ -71,4 +71,6 @@ Quote paths with spaces or parentheses in your shell, for example `pw video star
 `pw video start "~/demo.webm"` records in your home folder and refuses to overwrite an existing video.
 `pw video stop` prints the full path of each saved recording.
 
+In the person's own Chrome, a video needs the page in front. Tell them, and open it with `pw open --headed` first. Behind their page, it records almost nothing. Screenshots and `pw observe` work there too.
+
 You cannot watch the video yourself. To check a movement, use `pw observe` on the page.

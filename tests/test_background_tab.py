@@ -14,7 +14,7 @@ SCRIPT = Path(__file__).parents[1] / "skills/browser-sense/scripts/pw-background
 class BackgroundTabTests(unittest.TestCase):
     HARNESS = r'''
 const assert = require('node:assert/strict');
-const {createWaker, instrument} = require(process.argv[1]);
+const {createWaker, instrument, openBehind} = require(process.argv[1]);
 const wait = ms => new Promise(done => setTimeout(done, ms));
 let listener;
 const browserContext = {instrumentation: {addListener: added => { assert.equal(listener, undefined, 'one listener is enough'); listener = added; }}};
@@ -77,11 +77,27 @@ assert.deepEqual(busy.told, [true]);
 assert.ok(Date.now() - started < 2500);
 ''')
 
+    def test_the_first_page_stays_behind_unless_they_have_to_allow_the_connection(self):
+        self.node(r'''
+const start = openBehind(`(function (token) {
+  const url3 = new URL('http://x/'), args = [], href = 'page';
+  url3.searchParams.set("protocolVersion", this._protocolVersion.toString());
+  args.push(href);
+  return [url3.searchParams.get('background'), ...args];
+})`);
+const run = token => (0, eval)(start).call({_protocolVersion: 2}, token);
+assert.deepEqual(run('token'), [null, 'page']);
+process.env.PW_OPEN_BEHIND = '1';
+assert.deepEqual(run('token'), ['true', '--open-in-background', 'page']);
+assert.deepEqual(run(''), ['true', 'page']);
+''')
+
     def test_another_playwright_still_works(self):
         self.node(r'''
 const events = [];
 assert.equal(instrument('something else', {emit: name => events.push(name)}), 'something else');
-assert.deepEqual(events, ['background_tab_unavailable']);
+assert.equal(openBehind('something else', {emit: name => events.push(name)}), 'something else');
+assert.deepEqual(events, ['background_tab_unavailable', 'open_behind_unavailable']);
 ''')
 
 
