@@ -862,7 +862,7 @@ def _option_name(arg: str) -> str:
 
 # `pw open` options. A screen lasts for one `pw open`; the others until the browser closes.
 SCREEN_OPTIONS = {"--mobile", "--device"}
-OPEN_FLAGS = {"--headed", "--persistent", "--mobile"}
+OPEN_FLAGS = {"--headed", "--persistent", "--mobile", "--separate"}
 OPEN_VALUES = {"--browser", "--config", "--device", "--profile"}
 OUTPUT_OPTIONS = {"--json", "--raw"}  # of every command, and Playwright CLI takes them in any place
 
@@ -1022,6 +1022,8 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
     urls, asked = split
     if len(urls) > 1:
         raise PwError("pw open accepts at most one URL.")
+    if env.get("PW_BROWSER_MODE") == "standalone":
+        asked.pop("--separate", None)  # it is a separate one already
     if asked.get("--profile"):
         asked["--profile"] = os.path.abspath(os.path.expanduser(asked["--profile"]))
     _open_device_names(asked, env)
@@ -1076,7 +1078,7 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
     folder = wanted.get("--profile")
     if folder and not (known and known["options"].get("--profile") == folder):
         _refuse_busy_profile(Path(folder))
-    options = [name if value is None else f"{name}={value}" for name, value in wanted.items()]
+    options = [name if value is None else f"{name}={value}" for name, value in wanted.items() if name != "--separate"]
     if is_open:
         _save_sign_in(session, env)
     result = run_visible([*prefix, "open", *urls, *options], session, env)
@@ -1749,7 +1751,7 @@ def _help() -> str:
 
 Start here:
   pw setup               install what is missing, then test hands, eyes and ears
-  pw open <url>          open a page (add --headed to show the window)
+  pw open <url>          open a page (--headed shows it, --separate keeps it out of the person's own Chrome)
   pw snapshot            read the page and get refs such as e12
   pw doctor [--json]     check the setup without changing anything
   pw update              install a newer release, once the person said yes

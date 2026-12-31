@@ -149,6 +149,20 @@ class OpenTests(PrivateState):
         self.assertEqual(self.open("u", mode="existing"), ["goto", "u"])
         self.assertTrue(self.attached)
 
+    def test_a_task_without_their_accounts_stays_out_of_their_chrome(self):
+        self.assertEqual(self.open("u", "--separate", running=False, mode="existing"), ["open", "u"])
+        self.assertFalse(self.attached)
+        self.assertEqual(self.open("u2", mode="existing"), ["goto", "u2"], "until the browser closes")
+        self.assertEqual(self.open("u3", "--mobile", mode="existing"), ["open", "u3", "--mobile"])
+        self.assertEqual(self.open("u4", mode="existing"), ["open", "u4"])
+        self.assertFalse(self.attached)
+        self.assertEqual(self.open("u5", running=False, mode="existing"), ["goto", "u5"])
+        self.assertTrue(self.attached, "a new browser is theirs again")
+        self.assertEqual(self.open("u6", "--separate", mode="existing"), ["open", "u6"])
+        # Without their Chrome there is only the separate one, so nothing changes.
+        self.open("u", running=False)
+        self.assertEqual(self.open("u2", "--separate"), ["goto", "u2"])
+
     def test_json_after_the_address_changes_only_what_is_printed(self):
         for option in ("--json", "--raw"):
             with self.subTest(option=option):

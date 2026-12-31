@@ -7,7 +7,7 @@ There are two browsers that know a login:
 | Signed in to | everything they already use | only the sites they sign in to in that window |
 | Preparation | Microsoft's Playwright Extension, once: two clicks and a copy | none |
 | You could read | the sign-in cookies of every site in that Chrome profile, also of sites you never open | only what is in that window |
-| Good for | nearly everything, also Google accounts, which often refuse a sign-in in automated browsers | keeping your work apart from their own tabs and accounts |
+| Good for | their accounts, also Google's, which often refuse a sign-in in automated browsers | keeping your work apart from their own tabs and accounts |
 
 If setup connected their Chrome, `pw open` already uses it and there is nothing to do. Does a site there still ask for a sign-in? Open it with `pw open --headed`, ask the person to sign in in your tab, and wait for it like in steps 3 and 4 [below](#a-separate-browser-that-remembers). `pw doctor` says which browser is in use. If theirs is not connected, **ask** once which of the two they want. If the answer leaves it open, take the separate one: they only have to sign in.
 
@@ -36,7 +36,7 @@ Microsoft's **Playwright Extension** connects `pw` to their Chrome. You get the 
 
 While it waits, `pw pair --install` looks whether the extension's folder is in one of their Chrome profiles, to open the page with the token, and checks each thing that is copied. It keeps only the token, in `~/.config/playwright-extension/chrome.env`, readable only by the person. If the token is already on the clipboard, `pw pair` saves it without opening anything. Never print the token or ask for it in the chat.
 
-From then on `pw open` uses their Chrome, in every conversation. To use a separate browser for one task, put `PW_BROWSER_MODE=standalone` in front of each command. `pw unpair` deletes the token and goes back to a separate browser for good.
+From then on `pw open` uses their Chrome, in every conversation. For a task that needs none of their accounts, use `pw open --separate`: it lasts until `pw close`, and they never see it. `pw unpair` deletes the token and goes back to a separate browser for good.
 
 ### If it does not connect
 
