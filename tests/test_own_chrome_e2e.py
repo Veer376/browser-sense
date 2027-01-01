@@ -185,6 +185,46 @@ class OwnChromeE2E(unittest.TestCase):
         self.ok("open", self.live.base + "/busy.html")
         self.assertEqual(self.value("document.visibilityState"), "visible")
 
+    def addresses(self) -> list[str]:
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json/list") as answer:
+            return sorted(tab["url"].rsplit("/", 1)[-1] for tab in json.load(answer) if tab["type"] == "page")
+
+    def test_the_agents_tabs_close_when_it_is_done(self):
+        self.ok("open", self.live.base + "/busy.html")
+        self.live.opened = True
+        self.ok("tab", "new", self.live.base + "/guide.html")
+        self.ok("click", "#pay")  # a page counts as looked at while the agent clicks
+        self.ok("close")
+        self.live.opened = False
+        self.assertEqual(self.addresses(), ["about:blank"])
+
+        self.ok("open", self.live.base + "/guide.html")
+        self.ok("close", "--keep")
+        self.assertEqual(self.addresses(), ["about:blank", "guide.html"])
+
+    def test_three_tabs_are_enough(self):
+        self.ok("open", self.live.base + "/busy.html")
+        self.live.opened = True
+        for _ in range(3):
+            self.ok("tab", "new", self.live.base + "/guide.html")
+        self.assertEqual(self.addresses(), ["about:blank", *["guide.html"] * 3])
+
+    def test_a_quiet_agent_loses_its_tab_and_hears_why(self):
+        self.live.env["PW_QUIET_MINUTES"] = "0.05"
+        self.ok("open", self.live.base + "/guide.html")
+        end = time.monotonic() + 60
+        while self.addresses() != ["about:blank"]:
+            self.assertLess(time.monotonic(), end, "the tab is still there")
+            time.sleep(0.5)
+        late = self.live.run("snapshot")
+        self.assertNotEqual(late.returncode, 0)
+        self.assertIn(f"run `pw open {self.live.base}/guide.html`", late.stderr)
+        self.assertNotIn("Your tab is closed", self.live.run("snapshot").stderr, "once is enough")
+        self.live.env.pop("PW_QUIET_MINUTES")
+        self.ok("open", self.live.base + "/guide.html")
+        self.live.opened = True
+        self.assertIn("Pay now", self.ok("snapshot"))
+
     def test_a_tab_that_the_person_looks_at_is_left_alone(self):
         self.ok("open", "--headed", self.live.base + "/busy.html")
         self.live.opened = True

@@ -66,7 +66,7 @@ class DocsTests(unittest.TestCase):
         front = re.match(r"---\nname: (\S+)\ndescription: (.+)\n---\n", text)
         self.assertEqual(front.group(1), SKILL.name)
         self.assertLessEqual(len(front.group(2)), 1024)
-        self.assertLess(len(text.split()), 900)
+        self.assertLess(len(text.split()), 860)
 
     def test_the_prompt_is_the_same_everywhere(self):
         prompt = re.search(r"```text\n(Install the browser-sense skill.*?)```",
