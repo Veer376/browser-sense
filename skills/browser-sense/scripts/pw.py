@@ -825,6 +825,7 @@ def replace(raw_args: list[str], session: str, env: dict[str, str]) -> int:
         ),
         session,
         env,
+        name="interaction-replace",
     )
     if result.returncode != 0:
         _emit_result(result, env)
@@ -1053,8 +1054,9 @@ def managed_open(args: list[str], session: str, env: dict[str, str]) -> int | No
         _keep_listening(session, env, any_tab=True)
     if own_chrome:
         seconds = _attach_timeout(env)
+        env = {**env, "PW_TIDY": "1"}  # the person is working in this Chrome right now
         if "--headed" not in wanted:
-            env = {**env, "PW_OPEN_BEHIND": "1"}  # the person is working in this Chrome right now
+            env["PW_OPEN_BEHIND"] = "1"
         try:
             attach = run_upstream(
                 ["--raw", "attach", "--extension=chrome"], session, env,
@@ -1758,7 +1760,7 @@ Start here:
 
 Hands:
   pw click <target>      pw replace <target> <text> [--submit]      pw press <key>
-  pw tab list|new|close
+  pw tab list|new|close                                             pw close [--keep]   done; your tabs go too
 
 Eyes:
   pw screenshot [target] [--output path]
@@ -1997,8 +1999,7 @@ def _main(argv: list[str] | None = None) -> int:
             return doctor(custom, session, source_env)
         if session is None and command not in GLOBAL_COMMANDS and not help_only:
             raise PwError("No browser session identity. Retry with --session=<unique-name> and pass "
-                          "the same name on every subsequent command for this work. Use tabs within "
-                          "that session for separate pages or tests.")
+                          "the same name on every subsequent command for this work.")
         _refuse_sandbox(source_env, args)
         env = prepared_environment(source_env)
         if command == "listen" and not bypass:
@@ -2068,6 +2069,9 @@ def _main(argv: list[str] | None = None) -> int:
                 if command == "reload" and not _forget_form(session, env):
                     return 1
             if command == "close":
+                if "--keep" in args:
+                    args.remove("--keep")
+                    _mail(session).keep_tabs()
                 _save_sign_in(session, env)
             result = run_visible(args, session, env)
             if command == "close" and result.returncode == 0:
@@ -2128,6 +2132,9 @@ def main(argv: list[str] | None = None) -> int:
         diagnostics.ACTIVE.reset(token)
         if session and code != notes.EXIT_NOTE_FIRST and _command(cleaned) != "notes" and _mail(session).unread():
             _eprint("The person wrote to you in the page. Read it now: `pw notes`.")
+        if session and (opens or code) and (quiet := _mail(session).went_quiet()) and not opens:
+            _eprint(f"Your tab is closed: you had run no command for {quiet['minutes']} minutes, and the person's Chrome stays clean. "
+                    f"If you still need it, run `pw open {shlex.quote(quiet.get('url') or '<url>')}` and take a new snapshot.")
         if newer and code == 0:
             update.tell(newer, session)
         elif _command(cleaned) == "close" and code == 0:

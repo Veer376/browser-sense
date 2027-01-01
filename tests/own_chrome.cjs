@@ -53,7 +53,7 @@ async function extension(port, address) {
       return chrome.send(method, params, sessionId || tabs[tabId].sessionId);
     },
     'chrome.tabs.create': async ({url}) => ({id: lend((await chrome.send('Target.createTarget', {url: url || 'about:blank', background: behind})).targetId)}),
-    'chrome.tabs.remove': ([tabId]) => chrome.send('Target.closeTarget', {targetId: tabs[tabId].targetId}),
+    'chrome.tabs.remove': tabId => chrome.send('Target.closeTarget', {targetId: tabs[tabId].targetId}),
   };
   chrome.onEvent = (method, params, sessionId) => {
     if (method === 'Target.targetCreated' && !sessionId) {

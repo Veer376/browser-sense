@@ -1,6 +1,6 @@
 # Listening for changes
 
-`pw listen` tells you when something on a page changes, so you do not have to poll with snapshots. A listener is a `MutationObserver` that lives inside the page, so the adapter holds no state between commands. `pw listen next` waits for the next batch of changes, prints it as one JSON line and exits.
+`pw listen` tells you when something on a page changes, so you do not have to poll with snapshots. A listener lives inside the page. `pw listen next` waits for the next batch of changes, prints it as one JSON line and exits.
 
 ```bash
 pw listen start '[aria-label="Messages"]' --name inbox --on added
@@ -129,11 +129,10 @@ Take a fresh snapshot before acting on a change. Event fields are descriptions, 
 - **Waiting does not block the session.** `next` waits in rounds of about 2 seconds and releases the session lock between rounds, so other `pw` commands for the same session run meanwhile. They may wait up to one round for the lock.
 - **Your own actions are skipped**, except with `--stays`. What the page changes while you act on it (`click`, `replace`, `type`, `press` and similar), and for 1.5 seconds after, is not reported. What you do in another tab hides nothing. `eval` and `run-code` do not count as your actions. Use `--include-self` to receive everything.
 - **Someone may write while you answer.** With `--key`, a new item in that moment is compared with what you typed. Yours stays quiet, and theirs is delivered.
-- **Another page would end the listening**, so `pw open` and `pw goto` refuse to replace the page you listen to. Do other work in a second browser: `pw --session=<new-name> open <url>`. When you no longer need the listener, run `pw listen stop --all`.
+- **Another page would end the listening**, so `pw open` and `pw goto` refuse to replace the page you listen to. Do other work in a second browser: `pw --session=<new-name> open --separate <url>`. When you no longer need the listener, run `pw listen stop --all`.
 - **Re-renders are not news.** If a node is removed and an identical node is added in the same mutation batch, both changes are ignored. Text that changes back to the same value is ignored too. Re-renders spread over several batches, common in chats and feeds, need `--key`. Content already inside a replacement element (for example, the history of a newly opened conversation) is not reported; only changes after it appears are.
 - **Shadow DOM is included.** Changes inside open shadow roots of web components are observed. Closed shadow roots cannot be seen.
-- **Strict CSP pages work.** The listener is installed through the browser's debugging protocol, not a page script.
-- **Delivery is at least once, and nothing is lost if `next` is killed.** Waiting only reads the page queue. The adapter records a per-listener cursor *after* printing an event, and the page discards changes up to that cursor on the next check. A `next` that is cancelled or killed at any moment, including while its round is still running in the browser, leaves the change for the next call. A batch repeats only if `next` dies in the instant between printing and recording; its `seq` lets you recognise it. Two concurrent `next` calls never receive the same change.
+- **Nothing is lost if `next` is killed.** It leaves the change for the next call. A batch repeats only if `next` dies in the instant after printing it; its `seq` lets you recognise it. Two `next` calls at once never receive the same change.
 - **Waits survive blips but not a closed browser.** One upstream call is bounded at 45 seconds; up to three failed rounds in a row are retried. If the browser session closed, `next` exits 1 at once.
 - **Main frame only.** A target inside an iframe is rejected.
 - **Reloads remove listeners,** except with `--reload`. In-page state does not survive a reload or navigation. `next` reports `lost` and `list` shows `state: "lost"`.

@@ -211,6 +211,17 @@ class Mail:
         return {"status": "lost", "card": card.get("name"), "reason": "gone",
                 "hint": "What the card was next to has left the page. Look at the page, and show a new card if you still need one."}
 
+    # -- the agent's tabs in the person's own Chrome (pw-tidy.cjs) --------
+
+    def keep_tabs(self) -> None:
+        self._write("keep", {})
+
+    def went_quiet(self) -> dict:
+        """Says once that the tabs have closed by themselves, and where the agent was."""
+        quiet = self._read(self.folder / "quiet.json")
+        (self.folder / "quiet.json").unlink(missing_ok=True)
+        return quiet
+
     def forget(self) -> None:
         shutil.rmtree(self.folder, ignore_errors=True)
 

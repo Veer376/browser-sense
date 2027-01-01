@@ -19,6 +19,7 @@ const pause = ms => new Promise(done => setTimeout(done, ms).unref());
 function createWaker(isInput, recorder) {
   const tabs = new WeakMap();  // Playwright's page: how to reach it, and whether it is kept awake
   const contexts = new WeakSet();
+  const awake = new Set();
 
   const lookedAt = (tab, enabled) => Promise.race([
     tab.client.send('Emulation.setFocusEmulationEnabled', {enabled}).catch(() => recorder?.emit('background_tab_unavailable')),
@@ -35,11 +36,13 @@ function createWaker(isInput, recorder) {
       if (state === 'visible') return;
     }
     tab.awake = true;
+    awake.add(tab);
     await lookedAt(tab, true);
   }
   function rest(tab) {
     if (!tab.awake || tab.acting) return;
     tab.awake = false;
+    awake.delete(tab);
     tab.restedAt = Date.now();
     lookedAt(tab, false);
   }
@@ -69,6 +72,8 @@ function createWaker(isInput, recorder) {
       contexts.add(context);
       context.instrumentation.addListener(listener, context);
     },
+    // Whoever wants to know whether the person looks at a page cannot wait until it has gone back to sleep.
+    sleep: () => [...awake].forEach(rest),
   };
 }
 

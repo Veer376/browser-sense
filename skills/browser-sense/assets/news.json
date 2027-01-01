@@ -1,4 +1,5 @@
 [
+  {"version": "1.0.35", "big": true, "new": "Your agent cleans up after itself in your own Chrome.", "more": "Its tabs close when it is done, or after 5 minutes without work. A page you are looking at stays. To keep another one, drag it out of the agent's tab group."},
   {"version": "1.0.34", "big": true, "new": "Your agent stays out of your own Chrome when it does not need your accounts.", "more": "It then uses a separate browser that you never see. Fewer tabs in your Chrome, and nothing there that it could touch."},
   {"version": "1.0.33", "big": true, "new": "Your agent opens its pages behind yours. Your own Chrome no longer jumps there.", "more": "You stay on the page you are working on. A page that you have to see, to sign in for example, still comes to the front."},
   {"version": "1.0.31", "big": true, "new": "Your agent sees what a click really did, also on a slow page.", "more": "It presses something, and the last picture always shows the result. Before, a short look could end too early."},

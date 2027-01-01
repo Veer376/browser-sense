@@ -86,9 +86,12 @@ Then run `listen next` again, and keep going until they tell you to stop.
 
 ## Work on several pages
 
+One after the other, in the same tab: `pw goto https://example.com/b`. Only when you need two at once:
+
 ```bash
 pw tab new https://example.com/b
 pw tab list
+pw tab close 1                    # as soon as you have what you need from it
 ```
 
 Commands act on the current tab. To read or use another one without switching to it:

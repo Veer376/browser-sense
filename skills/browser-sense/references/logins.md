@@ -51,7 +51,7 @@ From then on `pw open` uses their Chrome, in every conversation. For a task that
 - Work only in the tabs you opened or were given.
 - Leave the active tab and window alone. Your pages open behind theirs, in Chrome 158 and extension 0.5.0 or newer. `pw open --headed` brings yours to the front, and the next ones too, until `pw close`. Use it only when they have to see the page or do something there.
 - Leave cookies, saved sign-ins and other stored data of their Chrome alone, unless they ask for exactly that. If a page asks you for them, tell the person.
-- Run `pw close` when the task is finished.
+- Stay in one tab, and run `pw close` when the task is finished: it closes your tabs. More: [Your tabs in their Chrome](cli.md#your-tabs-in-their-chrome).
 
 ## A separate browser that remembers
 
