@@ -2064,7 +2064,13 @@ def _main(argv: list[str] | None = None) -> int:
                     prepared, path = screenshot
                     result = run_visible(prepared, session, env)
                     if result.returncode == 0:
-                        print(f"Screenshot: {path}")
+                        if "--json" in _before_separator(args):
+                            print(json.dumps({
+                                "result": f"- [Screenshot of viewport]({path})",
+                                "path": str(path),
+                            }))
+                        else:
+                            print(f"Screenshot: {path}")
                     return result.returncode
                 if command == "reload" and not _forget_form(session, env):
                     return 1

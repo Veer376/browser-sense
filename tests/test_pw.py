@@ -378,6 +378,40 @@ class ArgumentTests(PrivateState):
             self.assertEqual(path.parent, Path(directory).resolve())
             self.assertIn(f"--filename={path}", prepared)
 
+    def test_screenshot_json_outputs_one_object_with_the_full_path(self):
+        path = (self.root / "captures" / "page.png").resolve()
+        done = subprocess.CompletedProcess([], 0, "", "")
+        for args in (
+            ["--session=test", "--json", "screenshot"],
+            ["--session=test", "screenshot", "--json"],
+        ):
+            with self.subTest(args=args), \
+                    mock.patch.object(pw, "prepared_environment", side_effect=dict), \
+                    mock.patch.object(pw, "_refuse_sandbox"), \
+                    mock.patch.object(pw, "_turn", return_value=contextlib.nullcontext()), \
+                    mock.patch.object(pw, "prepared_screenshot", return_value=(args, path)), \
+                    mock.patch.object(pw, "run_visible", return_value=done), \
+                    contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(pw._main(args), 0)
+            report = json.loads(output.getvalue())
+            self.assertEqual(report, {
+                "result": f"- [Screenshot of viewport]({path})",
+                "path": str(path),
+            })
+            self.assertEqual(output.getvalue().count("\n"), 1)
+
+    def test_screenshot_without_json_keeps_human_readable_output(self):
+        path = (self.root / "captures" / "page.png").resolve()
+        done = subprocess.CompletedProcess([], 0, "", "")
+        with mock.patch.object(pw, "prepared_environment", side_effect=dict), \
+                mock.patch.object(pw, "_refuse_sandbox"), \
+                mock.patch.object(pw, "_turn", return_value=contextlib.nullcontext()), \
+                mock.patch.object(pw, "prepared_screenshot", return_value=(["--session=test", "screenshot"], path)), \
+                mock.patch.object(pw, "run_visible", return_value=done), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(pw._main(["--session=test", "screenshot"]), 0)
+        self.assertEqual(output.getvalue(), f"Screenshot: {path}\n")
+
     def test_output_folder_that_cannot_be_made_is_one_clear_error(self):
         blocker = self.root / "blocker"
         blocker.write_text("a file, not a folder", encoding="utf-8")
